@@ -10,7 +10,7 @@ jobs:
           set -e
           mk(){ A=out/$1/Payload/DropBlast.app; mkdir -p $A
             xcrun --sdk $2 clang -target $3 -Os -fobjc-arc -framework UIKit -framework WebKit -framework Foundation iphone/main.m -o $A/DropBlast
-            sed "s/@CODE@/${{github.run_number}}/;s/@NAME@/1.3/" iphone/Info.plist > $A/Info.plist; cp iphone/icons/*.png index.html $A/; printf 'APPL????' > $A/PkgInfo; codesign -f -s - $A; }
+            sed "s/@CODE@/${{github.run_number}}/;s/@NAME@/$(cat iphone/VERSION)/" iphone/Info.plist > $A/Info.plist; cp iphone/icons/*.png index.html $A/; printf 'APPL????' > $A/PkgInfo; codesign -f -s - $A; }
           mk phone iphoneos arm64-apple-ios15.0; mk sim iphonesimulator arm64-apple-ios15.0-simulator
           (cd out/phone && zip -qr ../NoAdsArcade.ipa Payload)
       - name: Start it in a simulator and take pictures
