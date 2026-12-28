@@ -8,7 +8,7 @@ def step(n,f):
     global bad
     try:print('OK  ',n,f() or '',flush=True);return True
     except Exception as e:bad+=1;print('FAIL',n,str(e).replace('\n',' ')[:300],flush=True);return False
-press=lambda g,**d:g.evaluate("d=>HighPass.t.press({dataset:d})",d)
+press=lambda page,**d:page.evaluate("d=>HighPass.t.press({dataset:d})",d)
 with sync_playwright() as p:
     ch=p.chromium.launch(args=GL);wk=p.webkit.launch();err=[]
     def new(b,dev,name,boards=None):

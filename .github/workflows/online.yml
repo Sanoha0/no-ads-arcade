@@ -1,5 +1,6 @@
 name: Real online race
 on: {push: {paths: ['tests/online.py','.github/workflows/online.yml']}, workflow_dispatch: {}}
+permissions: {contents: write}
 jobs:
   race:
     runs-on: ubuntu-latest
@@ -11,3 +12,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: pictures, path: "*.png"}
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          mkdir /tmp/p && cp *.png /tmp/p/ && rm /tmp/p/icon-*.png; cd /tmp/p && git init -q -b test-pictures && git add . && git -c user.name=test -c user.email=test@example.com commit -qm "Pictures from the last test"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} test-pictures
