@@ -1,5 +1,5 @@
 name: Real online race
-on: {push: {paths: ['tests/online.py','.github/workflows/online.yml']}, workflow_dispatch: {}}
+on: {push: {paths: ['tests/look.py','tests/online.py','.github/workflows/online.yml']}, workflow_dispatch: {}}
 permissions: {contents: write}
 jobs:
   race:

@@ -12,3 +12,4 @@ with sync_playwright() as p:
     for n in ('a','b','c','d'):
         g.evaluate("()=>{const t=HighPass.t;t.sc.opt.ao=1;t.race.t=.95;t.race.go=true;t.me.place(900,0,14);t.me.last=t.me.s;NF=0}");g.wait_for_timeout(600);g.evaluate("SHOW=1");g.wait_for_timeout(3000);g.screenshot(path=f'ind-{n}.png');g.evaluate("SHOW=0");o=g.evaluate(R)
         for k,v in o.items():print('html',n,k,[round(x,3) for x in v] if isinstance(v,list) else v,flush=True)
+#2
