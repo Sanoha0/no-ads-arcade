@@ -14,6 +14,7 @@ with sync_playwright() as p:
     ch=p.chromium.launch(args=GL);wk=p.webkit.launch();err=[]
     def new(b,dev,name,boards=None):
         c=b.new_context(**p.devices[dev]);g=c.new_page();g.on('pageerror',lambda e:err.append(name+': '+str(e)[:200]))
+        c.add_init_script("Object.defineProperty(window,'devicePixelRatio',{get:()=>1})")
         if boards:c.add_init_script("window.DROP_BOARDS="+json.dumps(boards))
         g.goto(URL);g.wait_for_timeout(1500);return g
     def ready(g):
