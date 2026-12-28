@@ -1,6 +1,6 @@
 # No Ads Arcade
 
-Seven games in one place. No ads. Touch, controller, or keyboard and mouse.
+Eight games in one place. No ads. Touch, controller, or keyboard and mouse.
 
 **Play:** https://sanoha0.github.io/no-ads-arcade/
 
