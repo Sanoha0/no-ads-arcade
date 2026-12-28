@@ -23,6 +23,35 @@ with sync_playwright() as p:
     a=new(ch,'Pixel 7','android');i=new(wk,'iPhone 15','iphone');i.screenshot(path='iphone-home.png')
     print(a.evaluate("document.querySelector('.ver').textContent"),'|',i.evaluate("document.querySelector('.ver').textContent"))
     for k in ('blast','stack','forge','diner','bay','farm'):step('iphone opens '+k,lambda:(i.evaluate("k=>{App.home();document.querySelector('.card.'+k).click()}",k),i.wait_for_timeout(1500),i.screenshot(path=f'iphone-{k}.png'),None)[-1])
+    # a controller in every game, on both kinds of browser. iphone upright, so the page has to lie down by itself
+    PAD="""window.PD={id:'GameSir X2s',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[PD];window.BT=(i,v)=>{PD.buttons[i]={pressed:v>.5,value:v}}"""
+    FR="()=>new Promise(r=>{let n=0;const f=()=>++n>3?r():requestAnimationFrame(f);f()})"
+    def tap(g,b,ms=60):g.evaluate("i=>BT(i,1)",b);g.evaluate(FR);g.wait_for_timeout(ms);g.evaluate("i=>BT(i,0)",b);g.evaluate(FR);g.wait_for_timeout(90)
+    def pads(g,name):
+        E=g.evaluate;E("App.home()");E(PAD);tap(g,16);g.wait_for_timeout(500);o=[]
+        def to(k,ms=1500):E("k=>{App.home();document.querySelector('.card.'+k).click()}",k);g.wait_for_timeout(ms);g.evaluate(FR);g.wait_for_timeout(200)
+        to('blast');tap(g,0);g.wait_for_timeout(700);tap(g,5);tap(g,13);tap(g,0);g.wait_for_timeout(400);g.screenshot(path=name+'-pad-blast.png');n=E("Blast.R.score");assert n>0,'blast';o.append(n)
+        to('stack');tap(g,0);g.wait_for_timeout(1800);tap(g,14);tap(g,12);g.wait_for_timeout(400);tap(g,3);g.screenshot(path=name+'-pad-stack.png');n=E("Stack.G.grid.flat().filter(Boolean).length");assert n>=4,'stack';o.append(n)
+        to('forge');k=0
+        while k<14 and not(E("Forge.st")==8 and E("Forge.sml&&Forge.sml.ph!='pick'")):tap(g,0);g.wait_for_timeout(600);k+=1
+        g.screenshot(path=name+'-pad-forge.png');n=E("Forge.sml&&Forge.sml.ph");assert n in('melt','pour'),n;o.append([n,k])
+        to('diner');tap(g,0);g.wait_for_timeout(3500)
+        for k in range(9):
+            E("(()=>{const t=Diner.g.trays[0],h=Pads.hand;h.x=t.x+t.w/2;h.y=t.y+t.h/2;h.on=1})()");tap(g,0);g.wait_for_timeout(700)
+            if E("Diner.items.length"):break
+        g.screenshot(path=name+'-pad-diner.png');n=E("Diner.items.length");assert n>=1,('diner',n,k,E("[Diner.mode,!!Diner.cz,Pads.hand.x,Pads.hand.y,Pads.hand.on]"));o.append([n,k])
+        to('bay',2500)
+        for _ in range(40):
+            if not E("!!Bay.tk"):break
+            tap(g,0)
+        assert not E("!!Bay.tk"),'bay talk';g.wait_for_timeout(600);g.screenshot(path=name+'-pad-bay.png');E("Bay.sail(0)");g.wait_for_timeout(1500);k=0
+        while k<8 and E("Bay.ph")=='idle':tap(g,0,1500);g.wait_for_timeout(1800);k+=1
+        n=E("Bay.ph");assert n!='idle',n;o.append([n,k])
+        to('farm');k=0
+        while k<5 and not E("!!Garden.F.plots[2]"):E("(()=>{const s=Garden.spots[2],h=Pads.hand;h.x=s.x;h.y=s.y;h.on=1})()");tap(g,0);g.wait_for_timeout(300);k+=1
+        g.screenshot(path=name+'-pad-farm.png');n=E("!!Garden.F.plots[2]");assert n,'farm';o.append([n,k])
+        E("App.home();PD.connected=false;navigator.getGamepads=()=>[]");g.wait_for_timeout(500);return o
+    step('iphone controller',lambda:pads(i,'iphone'));step('android controller',lambda:pads(a,'android'))
     # Emberwood: every light level, a night camp, the anvil, then one island for two phones
     WD="Wild.dbg"
     def camp(g,name,word):
@@ -67,4 +96,4 @@ with sync_playwright() as p:
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 2.0, emberwood
+# last tried with 2.1, controllers everywhere
