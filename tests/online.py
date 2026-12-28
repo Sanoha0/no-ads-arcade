@@ -1,7 +1,8 @@
 """Two different browsers open the real website and race each other over the real internet."""
 import json,sys,time
 from playwright.sync_api import sync_playwright
-URL='https://sanoha0.github.io/no-ads-arcade/'
+import os,subprocess
+URL=os.environ.get('PAGE','https://sanoha0.github.io/no-ads-arcade/')
 GL=['--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
 bad=0
 def step(n,f):
@@ -25,6 +26,15 @@ with sync_playwright() as p:
     def race(h,j,tag):
         press(h,g='friends');h.evaluate("document.querySelector('#pass .word input').value='Host'");t=time.time();press(h,g='nhost',k='web');h.wait_for_function("HighPass.t.N&&HighPass.t.N.code",timeout=40000);code=h.evaluate("HighPass.t.N.code");made=time.time()-t
         t=time.time();press(j,g='friends');j.evaluate("document.querySelector('#pass .word input').value='Joiner'");press(j,g='nfind',k='web');press(j,g='njoin',k=code);j.wait_for_function("HighPass.t.N&&HighPass.t.N.state=='lobby'",timeout=45000);return f"{tag}: code in {made:.1f}s, joined in {time.time()-t:.1f}s, link {h.evaluate('HighPass.t.wire.how()')}"
+    # the new graphics, at every level, in the iPhone's kind of browser and the Android one
+    LOOK="""([w,l,h,q])=>{const t=HighPass.t;t.S.opt.taught=1;t.S.opt.gfx=q;t.sc.level=q;t.start({word:w,opt:{land:l,hour:h},laps:1,kind:'race'})}"""
+    def looks(g,name):
+        out=[]
+        for n,(w,l,h,q) in enumerate((('apple','autumn','gold',3),('goat','coast','noon',2),('whistle','alps','grey',3),('goat','coast','dusk',2),('comet','alps','noon',1))):
+            g.evaluate(LOOK,[w,l,h,q]);g.wait_for_timeout(300);g.wait_for_function("HighPass.t.mode=='race'&&!HighPass.t.job",timeout=180000);g.evaluate("(()=>{const t=HighPass.t;t.race.t=.95;t.race.go=true;t.me.place(900,0,14);t.me.last=t.me.s})()");g.wait_for_timeout(900);g.evaluate("SHOW=1");g.wait_for_timeout(3000);e=g.evaluate("HighPass.t.sc.gl.getError()");s=g.evaluate("(()=>{const s=HighPass.t.sc;return[s.level,s.post.hdr,s.post.f32,s.st.shadow,s.st.mirror,s.st.draws,!!s.post.main.m]})()");g.screenshot(path=f'{name}-look{n}.png');g.evaluate("SHOW=0");out.append(s+[e]);assert e==0,out
+        g.evaluate("HighPass.t.S.opt.gfx=0;HighPass.t.sc.level=1");press(g,g='menu');g.wait_for_timeout(500);return out
+    if iok:step('iphone graphics',lambda:looks(i,'iphone'))
+    step('android graphics',lambda:looks(a,'android'))
     if iok:
         if step('android hosts, iphone joins',lambda:race(a,i,'real boards')):
             def go():
