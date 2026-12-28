@@ -1,0 +1,23 @@
+name: iPhone app
+on: {push: {paths: ['iphone/**','index.html','.github/workflows/iphone.yml']}, workflow_dispatch: {}}
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iPhone and for the simulator
+        run: |
+          set -e
+          mk(){ A=out/$1/Payload/DropBlast.app; mkdir -p $A
+            xcrun --sdk $2 clang -target $3 -Os -fobjc-arc -framework UIKit -framework WebKit -framework Foundation iphone/main.m -o $A/DropBlast
+            sed "s/@CODE@/${{github.run_number}}/;s/@NAME@/1.3/" iphone/Info.plist > $A/Info.plist; cp iphone/icons/*.png index.html $A/; printf 'APPL????' > $A/PkgInfo; codesign -f -s - $A; }
+          mk phone iphoneos arm64-apple-ios15.0; mk sim iphonesimulator arm64-apple-ios15.0-simulator
+          (cd out/phone && zip -qr ../NoAdsArcade.ipa Payload)
+      - name: Start it in a simulator and take pictures
+        run: |
+          D=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $D; xcrun simctl bootstatus $D
+          xcrun simctl install $D out/sim/Payload/DropBlast.app; xcrun simctl launch $D com.dropblast.app; sleep 25; xcrun simctl io $D screenshot out/app.png
+          xcrun simctl spawn $D launchctl list | grep dropblast
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: iphone, path: "out/*.ipa\nout/*.png"}

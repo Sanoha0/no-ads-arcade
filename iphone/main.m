@@ -1,0 +1,109 @@
+/* No Ads Arcade for iPhone: one full screen page that lives inside the app. */
+#if __has_include(<UIKit/UIKit.h>)
+#import <UIKit/UIKit.h>
+#import <WebKit/WebKit.h>
+#else
+/* only the handful of names this file uses, written out by hand */
+typedef signed char BOOL_; typedef _Bool BOOL; typedef long NSInteger; typedef unsigned long NSUInteger; typedef double CGFloat;
+#define YES ((BOOL)1)
+#define NO ((BOOL)0)
+#define nil ((id)0)
+typedef struct { CGFloat x, y; } CGPoint; typedef struct { CGFloat width, height; } CGSize; typedef struct { CGPoint origin; CGSize size; } CGRect; typedef struct { CGFloat top, left, bottom, right; } UIEdgeInsets;
+typedef struct objc_selector *SEL;
+@class NSString, NSData, NSURL, NSURLRequest, NSDictionary, NSBundle, NSHTTPURLResponse, NSError, UIView, UIColor, UIScreen, UIWindow, UIApplication, UIScrollView, WKWebView, WKWebViewConfiguration, WKPreferences;
+__attribute__((objc_root_class)) @interface NSObject
++ (id)alloc; - (id)init; + (id)new; - (BOOL)isKindOfClass:(Class)c; - (BOOL)respondsToSelector:(SEL)s; @end
+@interface NSString : NSObject @end
+@interface UIResponder : NSObject @end
+@interface UIViewController : UIResponder
+- (void)viewDidLoad; - (void)viewDidLayoutSubviews; - (void)viewSafeAreaInsetsDidChange; @property (nonatomic, strong) UIView *view; - (void)setNeedsUpdateOfHomeIndicatorAutoHidden; @end
+extern Class NSClassFromString(NSString *);
+extern int UIApplicationMain(int, char **, NSString *, NSString *);
+@interface NSURL : NSObject + (NSURL *)URLWithString:(NSString *)s; - (NSString *)path; - (NSString *)host; @end
+@interface NSURLRequest : NSObject + (NSURLRequest *)requestWithURL:(NSURL *)u; - (NSURL *)URL; @end
+@interface NSData : NSObject + (NSData *)dataWithContentsOfFile:(NSString *)p; + (NSData *)data; - (NSUInteger)length; @end
+@interface NSBundle : NSObject + (NSBundle *)mainBundle; - (NSString *)pathForResource:(NSString *)n ofType:(NSString *)t; @end
+@interface NSDictionary : NSObject + (NSDictionary *)dictionaryWithObject:(id)o forKey:(id)k; @end
+@interface NSHTTPURLResponse : NSObject - (id)initWithURL:(NSURL *)u statusCode:(NSInteger)c HTTPVersion:(NSString *)v headerFields:(NSDictionary *)h; @end
+@interface UIColor : NSObject + (UIColor *)colorWithRed:(CGFloat)r green:(CGFloat)g blue:(CGFloat)b alpha:(CGFloat)a; @end
+@interface UIScreen : NSObject + (UIScreen *)mainScreen; - (CGRect)bounds; @end
+@interface UIView : UIResponder - (id)initWithFrame:(CGRect)f; - (void)addSubview:(UIView *)v; @property (nonatomic) CGRect frame; @property (nonatomic, readonly) CGRect bounds; @property (nonatomic, readonly) UIEdgeInsets safeAreaInsets; @property (nonatomic, strong) UIColor *backgroundColor; @property (nonatomic) BOOL opaque; @end
+@interface UIWindow : UIView @property (nonatomic, strong) UIViewController *rootViewController; - (void)makeKeyAndVisible; @end
+@interface UIApplication : UIResponder @property (nonatomic) BOOL idleTimerDisabled; @end
+@interface UIScrollView : UIView @property (nonatomic) BOOL bounces; @property (nonatomic) BOOL scrollEnabled; @property (nonatomic) NSInteger contentInsetAdjustmentBehavior; @end
+@protocol NSObject @end
+@protocol UIApplicationDelegate <NSObject> @end
+@protocol WKNavigationDelegate <NSObject> @end
+@protocol WKURLSchemeTask <NSObject> - (NSURLRequest *)request; - (void)didReceiveResponse:(id)r; - (void)didReceiveData:(NSData *)d; - (void)didFinish; @end
+@protocol WKURLSchemeHandler <NSObject> - (void)webView:(WKWebView *)w startURLSchemeTask:(id<WKURLSchemeTask>)t; - (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)t; @end
+@interface WKWebViewConfiguration : NSObject - (void)setURLSchemeHandler:(id<WKURLSchemeHandler>)h forURLScheme:(NSString *)s; @property (nonatomic) BOOL allowsInlineMediaPlayback; @property (nonatomic) NSUInteger mediaTypesRequiringUserActionForPlayback; @end
+@interface WKWebView : UIView - (id)initWithFrame:(CGRect)f configuration:(WKWebViewConfiguration *)c; - (id)loadRequest:(NSURLRequest *)r; @property (nonatomic, readonly) UIScrollView *scrollView; @property (nonatomic, weak) id<WKNavigationDelegate> navigationDelegate; @end
+#endif
+/* look classes up while running, so it doesn't matter which part of iOS they live in */
+#define K(n) ((Class)NSClassFromString(@#n))
+static NSString *const Home = @"dropblast://app/index.html";
+
+@interface DBPages : NSObject <WKURLSchemeHandler> @end
+@implementation DBPages
+/* every request is answered from inside the app, always with the game */
+- (void)webView:(WKWebView *)w startURLSchemeTask:(id<WKURLSchemeTask>)t {
+    NSURL *u = [[t request] URL];
+    NSData *d = [K(NSData) dataWithContentsOfFile:[[K(NSBundle) mainBundle] pathForResource:@"index" ofType:@"html"]];
+    NSHTTPURLResponse *r = [[K(NSHTTPURLResponse) alloc] initWithURL:u statusCode:(d ? 200 : 404) HTTPVersion:@"HTTP/1.1" headerFields:[K(NSDictionary) dictionaryWithObject:@"text/html; charset=utf-8" forKey:@"Content-Type"]];
+    [t didReceiveResponse:r];
+    [t didReceiveData:(d ? d : [K(NSData) data])];
+    [t didFinish];
+}
+- (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)t { }
+@end
+
+@interface DBScreen : UIViewController <WKNavigationDelegate> @end
+@implementation DBScreen { WKWebView *web; DBPages *pages; }
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    UIColor *night = [K(UIColor) colorWithRed:20/255. green:23/255. blue:43/255. alpha:1];
+    self.view.backgroundColor = night;
+    WKWebViewConfiguration *c = [[K(WKWebViewConfiguration) alloc] init];
+    pages = [[DBPages alloc] init];
+    [c setURLSchemeHandler:pages forURLScheme:@"dropblast"];
+    c.allowsInlineMediaPlayback = YES;
+    c.mediaTypesRequiringUserActionForPlayback = 0;
+    web = [[K(WKWebView) alloc] initWithFrame:self.view.bounds configuration:c];
+    web.backgroundColor = night;
+    [web setOpaque:NO];
+    web.scrollView.bounces = NO;
+    web.scrollView.scrollEnabled = NO;
+    web.scrollView.contentInsetAdjustmentBehavior = 2;
+    web.navigationDelegate = self;
+    [self.view addSubview:web];
+    [web loadRequest:[K(NSURLRequest) requestWithURL:[K(NSURL) URLWithString:Home]]];
+}
+/* keep clear of the notch and the home bar */
+- (void)place {
+    CGRect b = self.view.bounds;
+    UIEdgeInsets i = self.view.safeAreaInsets;
+    CGFloat low = i.bottom * .5;
+    b.origin.x += i.left; b.origin.y += i.top; b.size.width -= i.left + i.right; b.size.height -= i.top + low;
+    web.frame = b;
+}
+- (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; [self place]; }
+- (void)viewSafeAreaInsetsDidChange { [super viewSafeAreaInsetsDidChange]; [self place]; }
+- (BOOL)prefersStatusBarHidden { return YES; }
+- (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
+- (NSUInteger)preferredScreenEdgesDeferringSystemGestures { return 15; }
+- (NSUInteger)supportedInterfaceOrientations { return 30; }
+/* if iOS throws the page away to save memory, bring it back */
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)w { [w loadRequest:[K(NSURLRequest) requestWithURL:[K(NSURL) URLWithString:Home]]]; }
+@end
+
+@interface DBApp : UIResponder <UIApplicationDelegate> @property (nonatomic, strong) UIWindow *window; @end
+@implementation DBApp
+- (BOOL)application:(UIApplication *)a didFinishLaunchingWithOptions:(NSDictionary *)o {
+    a.idleTimerDisabled = YES;
+    self.window = [[K(UIWindow) alloc] initWithFrame:[[K(UIScreen) mainScreen] bounds]];
+    self.window.rootViewController = [[DBScreen alloc] init];
+    [self.window makeKeyAndVisible];
+    return YES;
+}
+@end
+int main(int argc, char **argv) { @autoreleasepool { return UIApplicationMain(argc, argv, (NSString *)nil, @"DBApp"); } }
