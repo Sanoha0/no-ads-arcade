@@ -1,0 +1,64 @@
+"""Puts the real app on a real Android system: old version first, then this one over it. Saves must stay, every game and sound must open,
+and a link from the website must bring its saves in."""
+import subprocess as S,sys,time,json,urllib.request,websocket
+sh=lambda *a:S.run(['adb',*a],capture_output=True,text=True,timeout=60).stdout.strip()
+A='com.dropblast.app';bad=[]
+class Page:
+    def __init__(s):
+        for _ in range(60):
+            pid=sh('shell','pidof',A)
+            if pid:
+                s.pid=pid
+                sh('forward','tcp:9333',f'localabstract:webview_devtools_remote_{pid}')
+                try:
+                    t=[x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=5)) if 'dropblast' in x['url']]
+                    if t:s.w=websocket.create_connection(t[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=120);s.n=0;return
+                except Exception as e:s.why=e
+            time.sleep(2)
+        raise SystemExit(f'FAIL could not look inside the app: {getattr(s,"why","not running")}')
+    def ev(s,x):
+        try:return s.ev1(x)
+        except (websocket.WebSocketException,OSError) as e:
+            time.sleep(5);was=s.pid;print('lost the page:',e,'| app was',was,'now',sh('shell','pidof',A));log(was);s.__init__();bad.append('the app restarted' if s.pid!=was else 'the page dropped');return s.ev1(x)
+    def ev1(s,x):
+        s.n+=1;s.w.send(json.dumps(dict(id=s.n,method='Runtime.evaluate',params=dict(expression=x,awaitPromise=True,returnByValue=True))))
+        while 1:
+            m=json.loads(s.w.recv())
+            if m.get('id')==s.n:
+                r=m['result']
+                if 'exceptionDetails' in r:raise SystemExit('FAIL '+json.dumps(r['exceptionDetails'])[:600])
+                return r['result'].get('value')
+def log(pid=''):
+    t=sh('logcat','-d','-b','main,system,crash,events').splitlines();pid=str(pid)
+    K=('FATAL','AndroidRuntime','am_crash','am_kill','am_proc_died','am_anr','Fatal signal','DEBUG   :','lowmemory','has died','crashpad','tombstone','Force stop','Zygote  : Process')
+    print('\n'.join(l[:300] for l in [l for l in t if any(k in l for k in K)][-60:]));print('---- the last of the app');print('\n'.join(l[:300] for l in [l for l in t if pid and f' {pid} ' in l][-50:]))
+def shot(n):open(n,'wb').write(S.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
+def start():
+    sh('shell','am','start','-W','-n',A+'/.Main');time.sleep(6);p=Page()
+    for _ in range(40):
+        if p.ev("!!document.querySelector('.ver')&&document.readyState=='complete'"):return p
+        time.sleep(1.5)
+    raise SystemExit('FAIL the front page never came')
+def ok(w,t,x=''):print('OK  ' if t else 'FAIL',w,x);t or bad.append(w)
+old,new=sys.argv[1:];sh('logcat','-G','16M');
+# no internet from here on: the app must not need it, and Google's own updates would restart apps in the middle of the test
+sh('shell','svc','wifi','disable');sh('shell','svc','data','disable');sh('shell','cmd','connectivity','airplane-mode','enable');sh('shell','pm','disable-user','--user','0','com.android.vending');time.sleep(20)
+sh('shell','wm','size','720x1600');sh('shell','wm','density','280');sh('shell','settings','put','secure','immersive_mode_confirmations','confirmed')
+print(sh('install',old));p=start();was=p.ev("document.querySelector('.ver').textContent")
+p.ev("localStorage.setItem('dropblast-blast-best','4200');localStorage.setItem('dropblast-wild-s',JSON.stringify({v:1,word:'fox',day:9,lit:[1,1,0,0,0],P:{met:{a:1}}}))");time.sleep(3);sh('shell','am','force-stop',A);time.sleep(1)
+print(sh('install','-r',new));p=start();now=p.ev("document.querySelector('.ver').textContent");ok('new version over the old one',True,f'{was} to {now}')
+ok('saves stayed',p.ev("localStorage.getItem('dropblast-blast-best')")=='4200' and '"fox"' in p.ev("localStorage.getItem('dropblast-wild-s')"));shot('a_home.png')
+code=p.ev("(async()=>await App.pack())()");ok('packs its saves',code.startswith('DROP'),len(code))
+p.ev("localStorage.setItem('dropblast-blast-best','7')");sh('shell','am','start','-W','-a','android.intent.action.VIEW','-d','noadsarcade://saves/'+code);time.sleep(4)
+t=p.ev("document.querySelector('.sheet.open')?.innerText||''");ok('a link from the website opens the app with the saves','Block Blast' in t,t.replace('\n',' | ')[:200]);shot('a_link.png')
+sh('shell','am','force-stop',A);time.sleep(1);p=start()
+p.ev(open('tests/probe.js').read().replace("addEventListener('load',()=>","(f=>f())(()=>").replace("console.log(t)","window.PROBED=t"))
+t=''
+for i in range(90):
+    time.sleep(4);u=p.ev('window.PROBED||""')
+    if u!=t:t=u;print(i*4,'s',t[-150:],flush=True)
+    if i==9:shot('a_game.png')
+    if '"done":1' in t or 'stopped' in t:break
+shot('a_wild.png');print(t);r=json.loads(t[6:]);a,b=r['sounds'].split(' of ')
+ok('every game opens',r['games']==8 and len(r['open'])==8 and not any('?' in x for x in r['open']));ok('every sound opens',a==b,r['sounds']);ok('no errors',not r['err'],r['err'])
+print(p.ev("navigator.userAgent"));print('not right:',bad) if bad else print('OK   all of it');bad and log(p.pid);sys.exit(1 if bad else 0)

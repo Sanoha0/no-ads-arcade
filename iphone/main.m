@@ -13,7 +13,7 @@ typedef struct objc_selector *SEL;
 @class NSString, NSData, NSMutableDictionary, WKUserContentController, WKUserScript, WKScriptMessage, NSURL, NSURLRequest, NSDictionary, NSBundle, NSHTTPURLResponse, NSError, UIView, UIColor, UIScreen, UIWindow, UIApplication, UIScrollView, WKWebView, WKWebViewConfiguration, WKPreferences;
 __attribute__((objc_root_class)) @interface NSObject
 + (id)alloc; - (id)init; + (id)new; - (BOOL)isKindOfClass:(Class)c; - (BOOL)respondsToSelector:(SEL)s; @end
-@interface NSString : NSObject + (NSString *)stringWithFormat:(NSString *)f, ...; - (id)initWithData:(NSData *)d encoding:(NSUInteger)e; - (NSData *)dataUsingEncoding:(NSUInteger)e; - (BOOL)hasPrefix:(NSString *)p; - (NSUInteger)length; - (unsigned short)characterAtIndex:(NSUInteger)i; @end
+@interface NSString : NSObject + (NSString *)stringWithFormat:(NSString *)f, ...; - (id)initWithData:(NSData *)d encoding:(NSUInteger)e; - (NSData *)dataUsingEncoding:(NSUInteger)e; - (BOOL)hasPrefix:(NSString *)p; - (BOOL)hasSuffix:(NSString *)p; - (BOOL)containsString:(NSString *)p; - (NSString *)stringByAppendingString:(NSString *)p; - (NSUInteger)length; - (unsigned short)characterAtIndex:(NSUInteger)i; @end
 @interface UIResponder : NSObject @end
 @interface UIViewController : UIResponder
 - (void)viewDidLoad; - (void)viewDidLayoutSubviews; - (void)viewSafeAreaInsetsDidChange; @property (nonatomic, strong) UIView *view; - (void)setNeedsUpdateOfHomeIndicatorAutoHidden; @end
@@ -22,7 +22,7 @@ extern int UIApplicationMain(int, char **, NSString *, NSString *);
 @interface NSURL : NSObject + (NSURL *)URLWithString:(NSString *)s; - (NSString *)path; - (NSString *)host; - (NSString *)absoluteString; - (NSString *)lastPathComponent; @end
 @interface NSURLRequest : NSObject + (NSURLRequest *)requestWithURL:(NSURL *)u; - (NSURL *)URL; @end
 @interface NSData : NSObject + (NSData *)dataWithContentsOfFile:(NSString *)p; + (NSData *)data; - (NSUInteger)length; @end
-@interface NSBundle : NSObject + (NSBundle *)mainBundle; - (NSString *)pathForResource:(NSString *)n ofType:(NSString *)t; @end
+@interface NSBundle : NSObject + (NSBundle *)mainBundle; - (NSString *)resourcePath; @end
 @interface NSDictionary : NSObject + (NSDictionary *)dictionaryWithObject:(id)o forKey:(id)k; @end
 @interface NSMutableDictionary : NSDictionary + (id)dictionary; - (void)setObject:(id)o forKey:(id)k; @end
 @interface NSHTTPURLResponse : NSObject - (id)initWithURL:(NSURL *)u statusCode:(NSInteger)c HTTPVersion:(NSString *)v headerFields:(NSDictionary *)h; @end
@@ -85,11 +85,21 @@ static void KeptWrite(NSString *t) {
 
 @interface DBPages : NSObject <WKURLSchemeHandler> @end
 @implementation DBPages
-/* every request is answered from inside the app, always with the game */
+/* every file the page asks for comes from the www folder inside the app */
+static NSString *Kind(NSString *p) {
+    if ([p hasSuffix:@".html"]) return @"text/html; charset=utf-8";
+    if ([p hasSuffix:@".js"]) return @"text/javascript; charset=utf-8";
+    if ([p hasSuffix:@".css"]) return @"text/css; charset=utf-8";
+    if ([p hasSuffix:@".mp3"]) return @"audio/mpeg";
+    if ([p hasSuffix:@".woff2"]) return @"font/woff2";
+    if ([p hasSuffix:@".png"]) return @"image/png";
+    return @"application/octet-stream";
+}
 - (void)webView:(WKWebView *)w startURLSchemeTask:(id<WKURLSchemeTask>)t {
     NSURL *u = [[t request] URL];
-    NSData *d = [K(NSData) dataWithContentsOfFile:[[K(NSBundle) mainBundle] pathForResource:@"index" ofType:@"html"]];
-    NSHTTPURLResponse *r = [[K(NSHTTPURLResponse) alloc] initWithURL:u statusCode:(d ? 200 : 404) HTTPVersion:@"HTTP/1.1" headerFields:[K(NSDictionary) dictionaryWithObject:@"text/html; charset=utf-8" forKey:@"Content-Type"]];
+    NSString *p = [u path];
+    NSData *d = p && [p length] > 1 && ![p containsString:@".."] ? [K(NSData) dataWithContentsOfFile:[[[[K(NSBundle) mainBundle] resourcePath] stringByAppendingString:@"/www"] stringByAppendingString:p]] : nil;
+    NSHTTPURLResponse *r = [[K(NSHTTPURLResponse) alloc] initWithURL:u statusCode:(d ? 200 : 404) HTTPVersion:@"HTTP/1.1" headerFields:[K(NSDictionary) dictionaryWithObject:Kind(p ? p : @"") forKey:@"Content-Type"]];
     [t didReceiveResponse:r];
     [t didReceiveData:(d ? d : [K(NSData) data])];
     [t didFinish];
@@ -112,6 +122,11 @@ static void KeptWrite(NSString *t) {
     if (old && [old hasPrefix:@"DROP"]) [c.userContentController addUserScript:[[K(WKUserScript) alloc] initWithSource:[K(NSString) stringWithFormat:@"window.KEPT='%@'", old] injectionTime:0 forMainFrameOnly:YES]];
     c.allowsInlineMediaPlayback = YES;
     c.mediaTypesRequiringUserActionForPlayback = 0;
+#ifdef PROBE
+    /* test builds only: open everything once and write down how it went */
+    [c.userContentController addScriptMessageHandler:self name:@"probe"];
+    [c.userContentController addUserScript:[[WKUserScript alloc] initWithSource:[NSString stringWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"probe" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil] injectionTime:0 forMainFrameOnly:YES]];
+#endif
     web = [[K(WKWebView) alloc] initWithFrame:self.view.bounds configuration:c];
     web.backgroundColor = night;
     [web setOpaque:NO];
@@ -124,6 +139,9 @@ static void KeptWrite(NSString *t) {
 }
 - (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m {
     id t = [m body];
+#ifdef PROBE
+    if ([[m name] isEqual:@"probe"]) { [(NSString *)t writeToFile:[NSHomeDirectory() stringByAppendingPathComponent:@"Documents/probe.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil]; return; }
+#endif
     /* open the website, with the saves tucked into the address. only ever our own page */
     if ([t isKindOfClass:K(NSString)] && [(NSString *)t hasPrefix:@"https://sanoha0.github.io/no-ads-arcade/#"]) {
         NSURL *u = [K(NSURL) URLWithString:(NSString *)t];

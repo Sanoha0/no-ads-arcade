@@ -16,7 +16,7 @@ with sync_playwright() as p:
         c=b.new_context(**p.devices[dev]);g=c.new_page();g.on('pageerror',lambda e:err.append(name+': '+str(e)[:200]))
         c.add_init_script("Object.defineProperty(window,'devicePixelRatio',{get:()=>1})")
         if boards:c.add_init_script("window.DROP_BOARDS="+json.dumps(boards))
-        g.goto(URL);g.wait_for_timeout(1500);return g
+        g.goto(URL);g.wait_for_timeout(1500);g.evaluate("Files.all()");return g
     def ready(g):
         g.evaluate("document.querySelector('.card.pass').click()");g.wait_for_function("HighPass.t.mode=='menu'&&!HighPass.t.job&&HighPass.t.W",timeout=180000)
         g.evaluate("(()=>{const D=HighPass.t.sc.draw;window.SHOW=0;HighPass.t.sc.draw=function(...a){if(SHOW)return D.apply(this,a);this.bn=0}})()")
@@ -107,4 +107,4 @@ with sync_playwright() as p:
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 3.4, saves that travel
+# last tried with 3.5, split into files, one 3D game in memory at a time
