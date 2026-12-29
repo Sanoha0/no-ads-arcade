@@ -51,6 +51,21 @@ ok('saves stayed',p.ev("localStorage.getItem('dropblast-blast-best')")=='4200' a
 code=p.ev("(async()=>await App.pack())()");ok('packs its saves',code.startswith('DROP'),len(code))
 p.ev("localStorage.setItem('dropblast-blast-best','7')");sh('shell','am','start','-W','-a','android.intent.action.VIEW','-d','noadsarcade://saves/'+code);time.sleep(4)
 t=p.ev("document.querySelector('.sheet.open')?.innerText||''");ok('a link from the website opens the app with the saves','Block Blast' in t,t.replace('\n',' | ')[:200]);shot('a_link.png')
+# deleted, then installed again: Android takes the app's own saves away. the copy in Downloads has to be there, be offered, and work
+ls=lambda:sh('shell','ls -la "/sdcard/Download/No Ads Arcade/"')
+p.ev("document.querySelector('.sheet.open [data-s=mput]')?.click()");time.sleep(2);p.ev("Auto.stale()");time.sleep(4);print(ls());print(sh('uninstall',A));print(sh('install',new));p=start();time.sleep(4)
+t=p.ev("document.querySelector('.sheet.open')?.innerText||''");ok('a fresh install asks if you played before','Played before' in t,t[:60]);shot('a_again.png');print(ls())
+import re
+def tap(w):
+    for _ in range(8):
+        sh('shell','uiautomator','dump','/sdcard/u.xml');x=sh('shell','cat','/sdcard/u.xml');m=[q for q in re.findall(r'<node[^>]*>',x) if re.search(w,q)]
+        if m:
+            b=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',m[0]).groups()));sh('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2));return True
+        time.sleep(1.5)
+    return False
+b=p.ev("(()=>{const r=document.querySelector('.sheet.open [data-s=mfile]').getBoundingClientRect(),d=devicePixelRatio;return[(r.x+r.width/2)*d,(r.y+r.height/2)*d+Math.max(0,1600-innerHeight*d)]})()")
+sh('shell','input','tap',str(int(b[0])),str(int(b[1])));time.sleep(4);shot('a_pick.png');ok('the file list opens on the right folder',tap('text="saves.txt"'));time.sleep(4);t=p.ev("document.querySelector('.sheet.open')?.innerText||''");shot('a_back.png');ok('the saves are in it','Emberwood' in t and 'Block Blast' in t,t.replace('\n',' | ')[:160])
+p.ev("document.querySelector('.sheet.open [data-s=mput]').click()");time.sleep(2);ok('and they come back',p.ev("localStorage.getItem('dropblast-blast-best')")=='4200' and '"fox"' in (p.ev("localStorage.getItem('dropblast-wild-s')") or ''));print(ls())
 sh('shell','am','force-stop',A);time.sleep(1);p=start()
 p.ev(open('tests/probe.js').read().replace("addEventListener('load',()=>","(f=>f())(()=>").replace("console.log(t)","window.PROBED=t"))
 t=''
