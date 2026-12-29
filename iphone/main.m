@@ -13,13 +13,13 @@ typedef struct objc_selector *SEL;
 @class NSString, NSData, NSMutableDictionary, WKUserContentController, WKUserScript, WKScriptMessage, NSURL, NSURLRequest, NSDictionary, NSBundle, NSHTTPURLResponse, NSError, UIView, UIColor, UIScreen, UIWindow, UIApplication, UIScrollView, WKWebView, WKWebViewConfiguration, WKPreferences;
 __attribute__((objc_root_class)) @interface NSObject
 + (id)alloc; - (id)init; + (id)new; - (BOOL)isKindOfClass:(Class)c; - (BOOL)respondsToSelector:(SEL)s; @end
-@interface NSString : NSObject + (NSString *)stringWithFormat:(NSString *)f, ...; - (id)initWithData:(NSData *)d encoding:(NSUInteger)e; - (NSData *)dataUsingEncoding:(NSUInteger)e; - (BOOL)hasPrefix:(NSString *)p; @end
+@interface NSString : NSObject + (NSString *)stringWithFormat:(NSString *)f, ...; - (id)initWithData:(NSData *)d encoding:(NSUInteger)e; - (NSData *)dataUsingEncoding:(NSUInteger)e; - (BOOL)hasPrefix:(NSString *)p; - (NSUInteger)length; - (unsigned short)characterAtIndex:(NSUInteger)i; @end
 @interface UIResponder : NSObject @end
 @interface UIViewController : UIResponder
 - (void)viewDidLoad; - (void)viewDidLayoutSubviews; - (void)viewSafeAreaInsetsDidChange; @property (nonatomic, strong) UIView *view; - (void)setNeedsUpdateOfHomeIndicatorAutoHidden; @end
 extern Class NSClassFromString(NSString *);
 extern int UIApplicationMain(int, char **, NSString *, NSString *);
-@interface NSURL : NSObject + (NSURL *)URLWithString:(NSString *)s; - (NSString *)path; - (NSString *)host; @end
+@interface NSURL : NSObject + (NSURL *)URLWithString:(NSString *)s; - (NSString *)path; - (NSString *)host; - (NSString *)absoluteString; - (NSString *)lastPathComponent; @end
 @interface NSURLRequest : NSObject + (NSURLRequest *)requestWithURL:(NSURL *)u; - (NSURL *)URL; @end
 @interface NSData : NSObject + (NSData *)dataWithContentsOfFile:(NSString *)p; + (NSData *)data; - (NSUInteger)length; @end
 @interface NSBundle : NSObject + (NSBundle *)mainBundle; - (NSString *)pathForResource:(NSString *)n ofType:(NSString *)t; @end
@@ -30,7 +30,7 @@ extern int UIApplicationMain(int, char **, NSString *, NSString *);
 @interface UIScreen : NSObject + (UIScreen *)mainScreen; - (CGRect)bounds; @end
 @interface UIView : UIResponder - (id)initWithFrame:(CGRect)f; - (void)addSubview:(UIView *)v; @property (nonatomic) CGRect frame; @property (nonatomic, readonly) CGRect bounds; @property (nonatomic, readonly) UIEdgeInsets safeAreaInsets; @property (nonatomic, strong) UIColor *backgroundColor; @property (nonatomic) BOOL opaque; @end
 @interface UIWindow : UIView @property (nonatomic, strong) UIViewController *rootViewController; - (void)makeKeyAndVisible; @end
-@interface UIApplication : UIResponder @property (nonatomic) BOOL idleTimerDisabled; @end
+@interface UIApplication : UIResponder @property (nonatomic) BOOL idleTimerDisabled; + (UIApplication *)sharedApplication; - (void)openURL:(NSURL *)u options:(NSDictionary *)o completionHandler:(void (^)(BOOL))h; @end
 @interface UIScrollView : UIView @property (nonatomic) BOOL bounces; @property (nonatomic) BOOL scrollEnabled; @property (nonatomic) NSInteger contentInsetAdjustmentBehavior; @end
 @protocol NSObject @end
 @protocol UIApplicationDelegate <NSObject> @end
@@ -38,11 +38,12 @@ extern int UIApplicationMain(int, char **, NSString *, NSString *);
 @protocol WKURLSchemeTask <NSObject> - (NSURLRequest *)request; - (void)didReceiveResponse:(id)r; - (void)didReceiveData:(NSData *)d; - (void)didFinish; @end
 @protocol WKURLSchemeHandler <NSObject> - (void)webView:(WKWebView *)w startURLSchemeTask:(id<WKURLSchemeTask>)t; - (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)t; @end
 @protocol WKScriptMessageHandler <NSObject> - (void)userContentController:(WKUserContentController *)c didReceiveScriptMessage:(WKScriptMessage *)m; @end
-@interface WKScriptMessage : NSObject - (id)body; @end
+@interface WKScriptMessage : NSObject - (id)body; - (NSString *)name; @end
 @interface WKUserScript : NSObject - (id)initWithSource:(NSString *)s injectionTime:(NSInteger)t forMainFrameOnly:(BOOL)m; @end
 @interface WKUserContentController : NSObject - (void)addUserScript:(WKUserScript *)s; - (void)addScriptMessageHandler:(id<WKScriptMessageHandler>)h name:(NSString *)n; @end
+@class WKNavigation;
 @interface WKWebViewConfiguration : NSObject @property (nonatomic, strong) WKUserContentController *userContentController; - (void)setURLSchemeHandler:(id<WKURLSchemeHandler>)h forURLScheme:(NSString *)s; @property (nonatomic) BOOL allowsInlineMediaPlayback; @property (nonatomic) NSUInteger mediaTypesRequiringUserActionForPlayback; @end
-@interface WKWebView : UIView - (id)initWithFrame:(CGRect)f configuration:(WKWebViewConfiguration *)c; - (id)loadRequest:(NSURLRequest *)r; @property (nonatomic, readonly) UIScrollView *scrollView; @property (nonatomic, weak) id<WKNavigationDelegate> navigationDelegate; @end
+@interface WKWebView : UIView - (id)initWithFrame:(CGRect)f configuration:(WKWebViewConfiguration *)c; - (id)loadRequest:(NSURLRequest *)r; - (void)evaluateJavaScript:(NSString *)s completionHandler:(void (^)(id, id))h; @property (nonatomic, readonly) UIScrollView *scrollView; @property (nonatomic, weak) id<WKNavigationDelegate> navigationDelegate; @end
 extern void *dlopen(const char *, int); extern void *dlsym(void *, const char *);
 #endif
 #if __has_include(<UIKit/UIKit.h>)
@@ -97,7 +98,7 @@ static void KeptWrite(NSString *t) {
 @end
 
 @interface DBScreen : UIViewController <WKNavigationDelegate, WKScriptMessageHandler> @end
-@implementation DBScreen { WKWebView *web; DBPages *pages; }
+@implementation DBScreen { WKWebView *web; DBPages *pages; NSString *incoming; BOOL ready; }
 - (void)viewDidLoad {
     [super viewDidLoad];
     UIColor *night = [K(UIColor) colorWithRed:20/255. green:23/255. blue:43/255. alpha:1];
@@ -106,6 +107,7 @@ static void KeptWrite(NSString *t) {
     pages = [[DBPages alloc] init];
     [c setURLSchemeHandler:pages forURLScheme:@"dropblast"];
     [c.userContentController addScriptMessageHandler:self name:@"keep"];
+    [c.userContentController addScriptMessageHandler:self name:@"web"];
     NSString *old = KeptRead();
     if (old && [old hasPrefix:@"DROP"]) [c.userContentController addUserScript:[[K(WKUserScript) alloc] initWithSource:[K(NSString) stringWithFormat:@"window.KEPT='%@'", old] injectionTime:0 forMainFrameOnly:YES]];
     c.allowsInlineMediaPlayback = YES;
@@ -122,8 +124,28 @@ static void KeptWrite(NSString *t) {
 }
 - (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m {
     id t = [m body];
+    /* open the website, with the saves tucked into the address. only ever our own page */
+    if ([t isKindOfClass:K(NSString)] && [(NSString *)t hasPrefix:@"https://sanoha0.github.io/no-ads-arcade/#"]) {
+        NSURL *u = [K(NSURL) URLWithString:(NSString *)t];
+        if (u) [[K(UIApplication) sharedApplication] openURL:u options:[K(NSMutableDictionary) dictionary] completionHandler:nil];
+        return;
+    }
     if ([t isKindOfClass:K(NSString)] && [(NSString *)t hasPrefix:@"DROP"]) KeptWrite((NSString *)t);
 }
+/* saves that came from the website. plain letters only, so nothing in there can be more than text */
+- (void)bring:(NSString *)s {
+    NSUInteger n = [s length];
+    if (n < 8 || n > 4000000 || ![s hasPrefix:@"DROP"]) return;
+    for (NSUInteger i = 0; i < n; i++) { unsigned short c = [s characterAtIndex:i]; if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '.' || c == '-' || c == '_')) return; }
+    incoming = s;
+    if (ready) [self hand];
+}
+- (void)hand {
+    if (!incoming) return;
+    [web evaluateJavaScript:[K(NSString) stringWithFormat:@"window.INCOMING='%@';window.dropWake&&dropWake()", incoming] completionHandler:nil];
+    incoming = nil;
+}
+- (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n { ready = YES; [self hand]; }
 /* keep clear of the notch and the home bar */
 - (void)place {
     CGRect b = self.view.bounds;
@@ -149,6 +171,10 @@ static void KeptWrite(NSString *t) {
     self.window = [[K(UIWindow) alloc] initWithFrame:[[K(UIScreen) mainScreen] bounds]];
     self.window.rootViewController = [[DBScreen alloc] init];
     [self.window makeKeyAndVisible];
+    return YES;
+}
+- (BOOL)application:(UIApplication *)a openURL:(NSURL *)u options:(NSDictionary *)o {
+    [(DBScreen *)self.window.rootViewController bring:[u lastPathComponent]];
     return YES;
 }
 @end

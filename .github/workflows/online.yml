@@ -10,7 +10,7 @@ jobs:
       - run: pip install playwright && playwright install --with-deps chromium webkit
       - run: |
           python -m http.server 8000 >/dev/null 2>&1 &
-          sleep 2; PAGE=http://localhost:8000/ python tests/online.py
+          sleep 2; PAGE=http://127.0.0.1:8000/ python tests/online.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: pictures, path: "*.png"}

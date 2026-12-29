@@ -90,10 +90,21 @@ with sync_playwright() as p:
                 assert gap<25,(A,I);return f'each sees the other in the right place, off by at most {gap} m'
             step('racing',go)
         for g in(a,i):press(g,g='nleave')
+    # saves: across by code, both ways, and in through a link
+    if iok:
+        def saves():
+            P="localStorage['dropblast-wild-s']=JSON.stringify({v:1,word:'%s',day:%d,lit:[1,0,0,0,0],P:{met:{a:1}}});localStorage['dropblast-when']=JSON.stringify({wild1:Date.now()-%d})"
+            for g,w,d,t in((a,'fox',9,1000),(i,'moss',3,9e8)):
+                g.evaluate("App.home()");g.evaluate(P%(w,d,t));g.evaluate("document.querySelector('#home [data-s=move]').click()");g.wait_for_selector('.saves [data-s=mcode]');g.evaluate("document.querySelector('.saves [data-s=mcode]').click()")
+            a.wait_for_function("/^[A-Z]{6}$/.test(document.querySelector('.ccode')?.textContent)",timeout=30000);c=a.evaluate("document.querySelector('.ccode').textContent");i.fill('.sv2 .code input',c);i.evaluate("document.querySelector('.saves [data-s=mjoin]').click()")
+            for g in(a,i):g.wait_for_selector('.cm.t-wild',timeout=60000)
+            i.evaluate("document.querySelector('.saves [data-s=mput]').click()");i.wait_for_function("/fox/.test(localStorage['dropblast-wild-s'])",timeout=15000)
+            t=i.evaluate("App.pack()");a.evaluate("t=>{document.querySelector('.saves [data-s=shut]').click();localStorage.removeItem('dropblast-wild-s');location.hash='#saves='+t.replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=/g,'')}",t);a.wait_for_selector('.cm.t-wild',timeout=15000);a.evaluate("document.querySelector('.saves [data-s=mput]').click()");a.wait_for_function("/fox/.test(localStorage['dropblast-wild-s']||'')",timeout=15000);return 'by code both ways, and by link'
+        step('saves',saves)
     # is each message board alive by itself, and does it carry a race with no direct link at all?
     for u in('wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'):
         def one():
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 3.3, mines and beasts
+# last tried with 3.4, saves that travel
