@@ -163,7 +163,7 @@ function turf(b,rx,ry,i){b.wash(curve(oval(0,2,rx,ry,10).map(p=>[p[0]+b.j(4),p[1
 function patch(c,i,pencil){const s=spots[i];c.save();c.translate(s.x,s.y);const b=kit(c,40+i*7,pencil),rx=cell*.41,ry=Math.min(rowH*.36,rx*.8);if(!pencil)turf(b,rx*1.42,ry*1.5,i);soil(b,rx,ry);c.restore()}
 function lawn(c,n){const t=trunks[n];c.save();c.translate(t.x,t.y+3*tu);const b=kit(c,80+n);if(F.trees[n]){turf(b,60*tu,25*tu,n);turf(b,48*tu,17*tu,n+1);b.dab([[-34*tu,6],[0,9*tu],[36*tu,5]],'#4f6f3a',11*tu,.22)}c.restore()}
 function layout(){
- turned=padTurn();const w=turned?innerHeight:innerWidth,h=turned?innerWidth:innerHeight;if(!w||!h)return;W=w;H=h;lie=W>H*1.15&&H<560;root.style.width=turned?w+'px':'';root.style.height=turned?h+'px':'';dress();if(lie){W-=Math.round(Math.max(286,Math.min(360,w*.36)));root.style.setProperty('--W',W+'px')}D=Math.min(2.5,devicePixelRatio||1);
+ turned=padTurn();const w=turned?innerHeight:innerWidth,h=turned?innerWidth:innerHeight;if(!w||!h)return;W=w;H=h;lie=W>H*1.15&&H<560;root.style.width=turned?w+'px':'';root.style.height=turned?h+'px':'';dress();if(lie){W-=Math.round(Math.max(286,Math.min(360,w*.36)));root.style.setProperty('--W',W+'px')}D=Math.min(Smooth.cap('farm'),devicePixelRatio||1);
  cv2.width=W*D;cv2.height=H*D;cv2.style.width=W+'px';cv2.style.height=H+'px';
  scene=lie?Math.round(H*.31):Math.round(Math.max(158,Math.min(250,H*.25)));q('.notes').style.top=lie?'':scene-14+'px';cols=lie?8:5;
  const top=scene+(lie?4:72),bottom=H-(lie?8:140),span=(lie?W:fw())-16;rowH=(bottom-top)/Math.ceil(30/cols);cell=Math.min(span/(cols+.5),92,Math.max(40,rowH*1.35));
