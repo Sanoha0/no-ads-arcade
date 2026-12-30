@@ -1,9 +1,9 @@
 /* Only in test builds: opens every game and every sound from inside the app, and says how it went. */
 addEventListener('load',()=>setTimeout(async()=>{
  const err=[],out={};addEventListener('error',e=>err.push(at+': '+String(e.message).slice(0,160)+' '+(e.error?.stack||'').slice(0,300)));addEventListener('unhandledrejection',e=>err.push('promise '+String(e.reason).slice(0,160)));
- let at='start';const lost=[];addEventListener('webglcontextlost',e=>{lost.push(at+' '+Math.round(performance.now()-t0));say()},true);addEventListener('webglcontextrestored',e=>lost.push('back '+Math.round(performance.now()-t0)),true);
+ let at='start';const lost=[];/* if the page dies and comes back, say where it was each time */const runs=(()=>{try{return JSON.parse(localStorage.getItem('probe-runs')||'[]')}catch(e){return[]}})();runs.push('');const mark=()=>{runs[runs.length-1]=at+' '+Math.round((performance.now()-t0)/1000);try{localStorage.setItem('probe-runs',JSON.stringify(runs.slice(-12)))}catch(e){}};setInterval(mark,1000);addEventListener('webglcontextlost',e=>{lost.push(at+' '+Math.round(performance.now()-t0));say()},true);addEventListener('webglcontextrestored',e=>lost.push('back '+Math.round(performance.now()-t0)),true);
  const wait=ms=>new Promise(f=>setTimeout(f,ms)),t0=performance.now();
- const say=()=>{const t='PROBE '+JSON.stringify({...out,lost,err});console.log(t);try{webkit.messageHandlers.probe.postMessage(t)}catch(e){}};
+ const say=()=>{const t='PROBE '+JSON.stringify({...out,lost,err,runs});console.log(t);try{webkit.messageHandlers.probe.postMessage(t)}catch(e){}};
  try{
   out.version=VERSION;await Files.all();out.games=Object.keys(PARTS).filter(k=>Files.has(k)).length;out.loadedIn=Math.round(performance.now()-t0);
   const L=[];const walk=o=>{for(const k in o){const v=o[k],d=typeof v=='string'?v:v&&v.d;if(d)L.push(d);else if(v&&typeof v=='object')walk(v)}};walk({SFX,FORGE_SFX,DINER_SFX,BAY_SFX,WILD_SFX,PASS_SFX});
