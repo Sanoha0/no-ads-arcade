@@ -12,7 +12,7 @@ typedef struct { CGFloat x, y; } CGPoint; typedef struct { CGFloat width, height
 typedef struct objc_selector *SEL;
 @class NSString, NSData, NSMutableDictionary, WKUserContentController, WKUserScript, WKScriptMessage, NSURL, NSURLRequest, NSDictionary, NSBundle, NSHTTPURLResponse, NSError, UIView, UIColor, UIScreen, UIWindow, UIApplication, UIScrollView, WKWebView, WKWebViewConfiguration, WKPreferences;
 __attribute__((objc_root_class)) @interface NSObject
-+ (id)alloc; - (id)init; + (id)new; - (BOOL)isKindOfClass:(Class)c; - (BOOL)respondsToSelector:(SEL)s; @end
++ (id)alloc; - (id)init; + (id)new; - (BOOL)isKindOfClass:(Class)c; - (BOOL)isEqual:(id)o; - (BOOL)respondsToSelector:(SEL)s; @end
 @interface NSString : NSObject + (NSString *)stringWithFormat:(NSString *)f, ...; - (id)initWithData:(NSData *)d encoding:(NSUInteger)e; - (NSData *)dataUsingEncoding:(NSUInteger)e; - (BOOL)hasPrefix:(NSString *)p; - (BOOL)hasSuffix:(NSString *)p; - (BOOL)containsString:(NSString *)p; - (NSString *)stringByAppendingString:(NSString *)p; - (NSUInteger)length; - (unsigned short)characterAtIndex:(NSUInteger)i; @end
 @interface UIResponder : NSObject @end
 @interface UIViewController : UIResponder
@@ -21,7 +21,8 @@ extern Class NSClassFromString(NSString *);
 extern int UIApplicationMain(int, char **, NSString *, NSString *);
 @interface NSURL : NSObject + (NSURL *)URLWithString:(NSString *)s; - (NSString *)path; - (NSString *)host; - (NSString *)absoluteString; - (NSString *)lastPathComponent; @end
 @interface NSURLRequest : NSObject + (NSURLRequest *)requestWithURL:(NSURL *)u; - (NSURL *)URL; @end
-@interface NSData : NSObject + (NSData *)dataWithContentsOfFile:(NSString *)p; + (NSData *)data; - (NSUInteger)length; @end
+@interface NSData : NSObject + (NSData *)dataWithContentsOfFile:(NSString *)p; + (NSData *)data; - (NSUInteger)length; - (id)initWithBase64EncodedString:(NSString *)s options:(NSUInteger)o; @end
+@interface UIImage : NSObject + (id)imageWithData:(NSData *)d; @end
 @interface NSBundle : NSObject + (NSBundle *)mainBundle; - (NSString *)resourcePath; @end
 @interface NSDictionary : NSObject + (NSDictionary *)dictionaryWithObject:(id)o forKey:(id)k; @end
 @interface NSMutableDictionary : NSDictionary + (id)dictionary; - (void)setObject:(id)o forKey:(id)k; @end
@@ -117,7 +118,7 @@ static NSString *Kind(NSString *p) {
     pages = [[DBPages alloc] init];
     [c setURLSchemeHandler:pages forURLScheme:@"dropblast"];
     [c.userContentController addScriptMessageHandler:self name:@"keep"];
-    [c.userContentController addScriptMessageHandler:self name:@"web"];
+    [c.userContentController addScriptMessageHandler:self name:@"web"]; [c.userContentController addScriptMessageHandler:self name:@"photo"];
     NSString *old = KeptRead();
     if (old && [old hasPrefix:@"DROP"]) [c.userContentController addUserScript:[[K(WKUserScript) alloc] initWithSource:[K(NSString) stringWithFormat:@"window.KEPT='%@'", old] injectionTime:0 forMainFrameOnly:YES]];
     c.allowsInlineMediaPlayback = YES;
@@ -142,6 +143,15 @@ static NSString *Kind(NSString *p) {
 #ifdef PROBE
     if ([[m name] isEqual:@"probe"]) { [(NSString *)t writeToFile:[NSHomeDirectory() stringByAppendingPathComponent:@"Documents/probe.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil]; return; }
 #endif
+    /* a picture from photo mode goes in the camera roll. iOS asks first */
+    if ([[m name] isEqual:@"photo"]) {
+        if (![t isKindOfClass:K(NSString)] || [(NSString *)t length] > 24000000) return;
+        NSData *d = [[K(NSData) alloc] initWithBase64EncodedString:(NSString *)t options:1];
+        id img = d ? [K(UIImage) imageWithData:d] : nil;
+        void (*save)(id, id, SEL, void *) = (void (*)(id, id, SEL, void *))dlsym(dlopen("/System/Library/Frameworks/UIKit.framework/UIKit", 1), "UIImageWriteToSavedPhotosAlbum");
+        if (img && save) save(img, nil, (SEL)0, 0);
+        return;
+    }
     /* open the website, with the saves tucked into the address. only ever our own page */
     if ([t isKindOfClass:K(NSString)] && [(NSString *)t hasPrefix:@"https://sanoha0.github.io/no-ads-arcade/#"]) {
         NSURL *u = [K(NSURL) URLWithString:(NSString *)t];

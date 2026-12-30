@@ -66,6 +66,7 @@ def tap(w):
 b=p.ev("(()=>{const r=document.querySelector('.sheet.open [data-s=mfile]').getBoundingClientRect(),d=devicePixelRatio;return[(r.x+r.width/2)*d,(r.y+r.height/2)*d+Math.max(0,1600-innerHeight*d)]})()")
 sh('shell','input','tap',str(int(b[0])),str(int(b[1])));time.sleep(4);shot('a_pick.png');ok('the file list opens on the right folder',tap('text="saves.txt"'));time.sleep(4);t=p.ev("document.querySelector('.sheet.open')?.innerText||''");shot('a_back.png');ok('the saves are in it','Emberwood' in t and 'Block Blast' in t,t.replace('\n',' | ')[:160])
 p.ev("document.querySelector('.sheet.open [data-s=mput]').click()");time.sleep(2);ok('and they come back',p.ev("localStorage.getItem('dropblast-blast-best')")=='4200' and '"fox"' in (p.ev("localStorage.getItem('dropblast-wild-s')") or ''));print(ls())
+J='/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z';r=p.ev(f"DropPad.photo('test-1.jpg','{J}')");time.sleep(1);l=sh('shell','ls "/sdcard/Pictures/No Ads Arcade/"');ok('photo mode saves to the gallery',r is True and 'test-1.jpg' in l,l)
 sh('shell','am','force-stop',A);time.sleep(1);p=start()
 p.ev(open('tests/probe.js').read().replace("addEventListener('load',()=>","(f=>f())(()=>").replace("console.log(t)","window.PROBED=t"))
 t=''
