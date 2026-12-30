@@ -90,6 +90,16 @@ with sync_playwright() as p:
                 assert gap<25,(A,I);return f'each sees the other in the right place, off by at most {gap} m'
             step('racing',go)
         for g in(a,i):press(g,g='nleave')
+        a.wait_for_timeout(800)
+        if step('free roam: android hosts, iphone joins',lambda:race(a,i,'free roam')):
+            def roam():
+                press(a,g='nset',k='mode',n='roam');press(a,g='nset',k='traf',n='1');press(a,g='ngo')
+                for g in(a,i):g.wait_for_function("HighPass.t.mode=='race'&&HighPass.t.race.kind=='roam'&&HighPass.t.peers.length==1&&!HighPass.t.peers[0].car.hide",timeout=260000)
+                i.wait_for_timeout(2500);i.evaluate("()=>{const t=HighPass.t,m=t.me,o=t.peers[0].car;m.x=o.x-Math.cos(o.a)*12;m.z=o.z-Math.sin(o.a)*12;m.a=o.a;m.vx=Math.cos(o.a)*20;m.vz=Math.sin(o.a)*20;m.wf=m.wb=20/m.c.wr}")
+                a.wait_for_timeout(5000);q="()=>{const t=HighPass.t;return{bots:t.Free.peek().R.bots.length,me:!!t.me.cg,friend:!!t.peers[0].car.cg,pos:[[t.me.x,t.me.z],[t.peers[0].car.x,t.peers[0].car.z]].map(p=>p.map(Math.round))}}";A,I=a.evaluate(q),i.evaluate(q)
+                i.evaluate("SHOW=1");i.wait_for_timeout(4000);i.screenshot(path='iphone-roam.png');i.evaluate("SHOW=0");assert A['bots']>0 and I['bots']>0 and A['me'] and I['me'] and A['friend'] and I['friend'],(A,I);return A,I
+            step('crash into each other in free roam',roam)
+        for g in(a,i):press(g,g='nleave')
     # saves: across by code, both ways, and in through a link
     if iok:
         def saves():
@@ -107,4 +117,4 @@ with sync_playwright() as p:
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 3.9.3
+# last tried with 4.0
