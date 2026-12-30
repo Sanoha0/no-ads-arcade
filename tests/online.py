@@ -77,7 +77,7 @@ with sync_playwright() as p:
         out=[]
         for n,(w,l,h,q) in enumerate((('apple','autumn','gold',3),('goat','coast','noon',2))):
             g.evaluate(LOOK,[w,l,h,q]);g.wait_for_timeout(300);g.wait_for_function("HighPass.t.mode=='race'&&!HighPass.t.job",timeout=180000);g.evaluate("(()=>{const t=HighPass.t;t.race.t=.95;t.race.go=true;t.me.place(900,0,14);t.me.last=t.me.s})()");g.wait_for_timeout(900);g.evaluate("SHOW=1");g.wait_for_timeout(3000);e=g.evaluate("HighPass.t.sc.gl.getError()");s=g.evaluate("(()=>{const s=HighPass.t.sc;return[s.level,s.post.hdr,s.post.f32,s.st.shadow,s.st.mirror,s.st.draws,!!s.post.main.m]})()");g.screenshot(path=f'{name}-look{n}.png');g.evaluate("SHOW=0");out.append(s+[e]);assert e==0,out
-        g.evaluate("HighPass.t.S.opt.gfx=0;HighPass.t.sc.level=1");press(g,g='menu');g.wait_for_timeout(500);return out
+        g.evaluate("HighPass.t.S.opt.gfx=0;HighPass.t.sc.level=1");press(g,g='menu');g.wait_for_timeout(300);g.wait_for_function("HighPass.t.mode=='menu'&&!HighPass.t.job&&HighPass.t.W",timeout=180000);return out
     if iok:step('iphone graphics',lambda:looks(i,'iphone'))
     step('android graphics',lambda:looks(a,'android'))
     if iok:
@@ -90,7 +90,7 @@ with sync_playwright() as p:
                 assert gap<25,(A,I);return f'each sees the other in the right place, off by at most {gap} m'
             step('racing',go)
         for g in(a,i):press(g,g='nleave')
-        a.wait_for_timeout(800)
+        for g in(a,i):g.wait_for_function("HighPass.t.mode=='menu'&&!HighPass.t.job&&HighPass.t.W",timeout=180000)
         if step('free roam: android hosts, iphone joins',lambda:race(a,i,'free roam')):
             def roam():
                 press(a,g='nset',k='mode',n='roam');press(a,g='nset',k='traf',n='1');press(a,g='ngo')
@@ -100,6 +100,7 @@ with sync_playwright() as p:
                 i.evaluate("SHOW=1");i.wait_for_timeout(4000);i.screenshot(path='iphone-roam.png');i.evaluate("SHOW=0");assert A['bots']>0 and I['bots']>0 and A['me'] and I['me'] and A['friend'] and I['friend'],(A,I);return A,I
             step('crash into each other in free roam',roam)
         for g in(a,i):press(g,g='nleave')
+        for g in(a,i):g.wait_for_function("HighPass.t.mode=='menu'&&!HighPass.t.job&&HighPass.t.W",timeout=180000)
     # saves: across by code, both ways, and in through a link
     if iok:
         def saves():
@@ -117,4 +118,4 @@ with sync_playwright() as p:
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 4.3
+# last tried with 4.6, garage by controller
