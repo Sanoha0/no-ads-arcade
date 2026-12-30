@@ -107,4 +107,4 @@ with sync_playwright() as p:
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 3.6, get your saves back
+# last tried with 3.7

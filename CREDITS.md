@@ -4,7 +4,7 @@
 
 **Recordings, CC BY-SA 3.0.** Grass, dirt, gravel and wood footsteps by Mito551, from Minetest Game.
 
-**Recordings, public domain.** From freesound.org by AlaskaRobotics, BitsyMcNics, felix.blume, FreethinkerAnon, ideiasemvideo, JarredGibb, kd_jack, LittleBigSounds, lolamadeus, lovretta, MentalSanityOff, morosopher, Mydo1, nigelcoop, Pingel, raoul_slayer, RutgerMuller, soundmary, stijnjobse, urupin, Zabuhailo. Also Kenney, Landeplage, rubberduck, Ben Burnes, Sheyvan, lolamadeus, worthahep88, Yuval, and the instruments of the Versilian Community Sample Library.
+**Recordings, public domain.** From freesound.org by adneonlux, AlaskaRobotics, BitsyMcNics, felix.blume, FreethinkerAnon, genel, guitarguy1985, ideiasemvideo, JarredGibb, kd_jack, krissyeliot, LittleBigSounds, lolamadeus, lovretta, MentalSanityOff, morosopher, Mydo1, nigelcoop, Pingel, raoul_slayer, RutgerMuller, soundmary, stijnjobse, urupin, Zabuhailo. Also Kenney, Landeplage, rubberduck, Ben Burnes, Sheyvan, lolamadeus, worthahep88, Yuval, and the instruments of the Versilian Community Sample Library.
 
 **Key switches.** tplai/kbsim by Thomas Lai, MIT License.
 

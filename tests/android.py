@@ -1,6 +1,6 @@
 """Puts the real app on a real Android system: old version first, then this one over it. Saves must stay, every game and sound must open,
 and a link from the website must bring its saves in."""
-import subprocess as S,sys,time,json,urllib.request,websocket
+import subprocess as S,sys,time,json,re,urllib.request,websocket
 sh=lambda *a:S.run(['adb',*a],capture_output=True,text=True,timeout=60).stdout.strip()
 A='com.dropblast.app';bad=[]
 class Page:
@@ -53,7 +53,7 @@ p.ev("localStorage.setItem('dropblast-blast-best','7')");sh('shell','am','start'
 t=p.ev("document.querySelector('.sheet.open')?.innerText||''");ok('a link from the website opens the app with the saves','Block Blast' in t,t.replace('\n',' | ')[:200]);shot('a_link.png')
 # deleted, then installed again: Android takes the app's own saves away. the copy in Downloads has to be there, be offered, and work
 ls=lambda:sh('shell','ls -la "/sdcard/Download/No Ads Arcade/"')
-p.ev("document.querySelector('.sheet.open [data-s=mput]')?.click()");time.sleep(2);p.ev("Auto.stale()");time.sleep(4);print(ls());print(sh('uninstall',A));print(sh('install',new));p=start();time.sleep(4)
+p.ev("document.querySelector('.sheet.open [data-s=mput]')?.click()");time.sleep(2);p.ev("Auto.stale()");time.sleep(4);l=ls();print(l);w=p.ev("DropPad.spare()");ok('the spare copy was read back',w.startswith('Downloads|'),w);ok('and one for today',len(re.findall(r'saves \d{4}-\d\d-\d\d\.txt',l))==1);print(sh('uninstall',A));print(sh('install',new));p=start();time.sleep(4)
 t=p.ev("document.querySelector('.sheet.open')?.innerText||''");ok('a fresh install asks if you played before','Played before' in t,t[:60]);shot('a_again.png');print(ls())
 import re
 def tap(w):
