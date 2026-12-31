@@ -1,0 +1,21 @@
+name: Turning
+on: {push: {paths: ['tests/turn.py','.github/workflows/turn.yml']}, workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {api: [31, 34], which: [old, new]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Start an Android phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-${{ matrix.api }};google_apis;x86_64'
+          yes | $S/sdkmanager --install emulator platform-tools "$I" | tail -2; echo no | $S/avdmanager create avd -n t -k "$I" -d pixel_6 --force
+          echo "$ANDROID_HOME/emulator" >> $GITHUB_PATH; echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle_indirect -feature -Vulkan -memory 6144 -cores 3 > emu.log 2>&1 &
+          A=$ANDROID_HOME/platform-tools/adb; for i in $(seq 120); do sleep 5; [ "$(timeout 10 $A shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; done; $A devices; [ $i -lt 120 ]
+      - run: pip install websocket-client; git show origin/main:downloads/NoAdsArcade.apk > old.apk; cp downloads/NoAdsArcade.apk new.apk; python3 tests/turn.py ${{ matrix.which }}.apk
