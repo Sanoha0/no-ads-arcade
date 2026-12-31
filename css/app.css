@@ -331,3 +331,8 @@ html,body{height:100%;overflow:hidden;background:#14172b;color:#fff;touch-action
 #pass .vault p{margin:18px 0 0!important;font-size:18px;color:#c9c3b6}#pass .vault p b{color:#fff}#pass .vault.no li{color:#ff6a4d;border-color:#8f2f20}#pass .vault.no p{color:#ff8a70}#pass .vault.ok li{color:#6fd08a;border-color:#2f7a48}#pass .vault.ok p{color:#8fe0a5}
 #pass:not(.wide) .vault{padding:26px 20px 20px!important}#pass:not(.wide) .vault ol{gap:6px}#pass:not(.wide) .vault li{width:46px;height:56px}#pass:not(.wide) .vault li b{font-size:25px}#pass:not(.wide) .vault li svg{width:28px;height:28px}
 #pass .cheats .opts{flex-direction:column;margin:0 0 10px!important}
+/* Stacker, sideways: a button under each thumb */
+#stack .tp{position:absolute;display:none;bottom:16px;gap:8px;grid-template-columns:var(--tw,80px) var(--tw,80px);grid-auto-rows:var(--th,80px);pointer-events:none}#stack.lie .tp{display:grid}#stack .tp.l{left:max(10px,env(safe-area-inset-left))}#stack .tp.r{right:max(10px,env(safe-area-inset-right))}
+#stack .tp i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-style:normal;color:#cfd7f0;background:#0a0c15d9;border:1.8px solid #4a5272}#stack .tp svg{width:34px;height:34px}#stack .tp small{font:700 13px/1 "Oxanium",sans-serif;color:#aab3cc}#stack .tp small:empty{display:none}
+#stack .tp [data-k=S]{grid-column:1/-1}#stack .tp [data-k=T]{border-color:var(--a);color:#fff}#stack .tp [data-k=T] svg{width:42px;height:42px}#stack .tp .on{background:color-mix(in srgb,var(--a) 34%,#0a0c15);border-color:var(--a);color:#fff}
+#stack.thin .stats{flex-wrap:nowrap!important;flex-direction:column!important;gap:5px}#stack.thin .stats div{flex:none!important;padding:4px 0 3px 8px}#stack.thin .stats b{font-size:19px}

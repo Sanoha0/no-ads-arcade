@@ -624,7 +624,7 @@ function build(){
   if(d.a=='sound'){setMuted(!muted);return paint()}if(d.a=='motion'){setCalm(!calm);return paint()}if(d.c!=null)return choose(+d.c);if(d.u)return buyUp(d.u);if(d.l)return pickLure(d.l);if(d.w)return sail(+d.w);if(d.p!=null)return pickPal(d.p);if(d.k)return wear(d.k,d.v);if(d.s)return bookPage(d.s);
   const f={menu:pause,map,lures,harbor,reelin,book,shop,notes,sail:map,close:()=>pg.sheet(''),home:()=>App.home(),saves:()=>App.saves('bay'),go:nextLine,next:letGo,light:lightIt,read:readAll,bottle:()=>{pg.sheet('')},dress}[d.g];if(f){if(d.g!='go')play('pick');f()}});
  const at=pg.at;
- pg.cv.onpointerdown=e=>{if(pg.sheeted||fade>.4)return;const p=at(e);if(tk)return nextLine();if(mode=='town')return tapTown(p);if(ptr)return;try{pg.cv.setPointerCapture(e.pointerId)}catch(_){}ptr={id:e.pointerId,p,p0:p,t:performance.now(),off:e.pointerType=='mouse'?0:Math.min(62,g.H*.085)};down(p)};
+ pg.cv.onpointerdown=e=>{if(pg.sheeted||fade>.4)return;const p=at(e);if(tk)return nextLine();if(mode=='town')return tapTown(p);if(ptr){if(ph!='idle'||!resting(ptr.p0,Math.hypot(ptr.p[0]-ptr.p0[0],ptr.p[1]-ptr.p0[1]),ptr.t,pg.FW||pg.W))return;const q=ptr;ptr=null;release(q,true)}try{pg.cv.setPointerCapture(e.pointerId)}catch(_){}ptr={id:e.pointerId,p,p0:p,t:performance.now(),off:e.pointerType=='mouse'?0:Math.min(62,g.H*.085)};down(p)};
  pg.cv.onpointermove=e=>{if(ptr&&ptr.id==e.pointerId){ptr.p=at(e);if(Math.hypot(ptr.p[0]-ptr.p0[0],ptr.p[1]-ptr.p0[1])>9)ptr.mv=1}};
  pg.cv.onpointerup=pg.cv.onpointercancel=e=>{if(ptr&&ptr.id==e.pointerId){const q=ptr;ptr=null;release(q,e.type=='pointercancel')}};
  addEventListener('resize',()=>pg.on&&layout())}
