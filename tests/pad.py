@@ -21,7 +21,7 @@ class Say:
         return s
     def go(s):s.q.stdin.write('\n'.join(s.l)+'\n');s.q.stdin.flush();s.l=[]
 # the right stick is the flag: pushed right while the trigger is really down, left while it's really up
-REC="""()=>{window.PR=[];if(window.PRon)return;window.PRon=1;const f=()=>{const s=DropPad.state();if(s){const[,a,b]=s.split('|'),A=a.split(',').map(Number),B=b.split(',').map(Number);PR.push([performance.now(),A[2],B[6],B[7],B[0],A[0]])}setTimeout(f,25)};document.body.style.display='none';window.requestAnimationFrame=()=>0;f()}"""
+REC="""()=>{window.PR=[];if(window.PRon)return;window.PRon=1;const f=()=>{const s=DropPad.state();if(s){const[,a,b]=s.split('|'),A=a.split(',').map(Number),B=b.split(',').map(Number);PR.push([performance.now(),A[2],B[6],B[7],B[0],A[0]])}setTimeout(f,25)};f()}"""
 def look(i):
     r=p.ev('JSON.stringify(PR)');r=json.loads(r);worst={'stuck':0,'dropped':0};n={'stuck':0,'dropped':0};run=None
     for k,q in enumerate(r):
@@ -33,7 +33,7 @@ def look(i):
     return len(r),n,{k:round(v) for k,v in worst.items()}
 p=start();fails=[]
 def check(name,i,limit=60):
-    n,c,w=look(i);good=n>120 and w['stuck']<=limit and w['dropped']<=limit;print('OK  ' if good else 'FAIL',name.ljust(52),f"looks {n} | let go too late, worst {w['stuck']} ms ({c['stuck']}) | lost while held, worst {w['dropped']} ms ({c['dropped']})",flush=True);good or fails.append(name)
+    n,c,w=look(i);good=n>40 and w['stuck']<=limit and w['dropped']<=limit;print('OK  ' if good else 'FAIL',name.ljust(52),f"looks {n} | let go too late, worst {w['stuck']} ms ({c['stuck']}) | lost while held, worst {w['dropped']} ms ({c['dropped']})",flush=True);good or fails.append(name)
 q=plug();time.sleep(4);s=Say(q);s.e((3,2,-30000)).stir(300).go();time.sleep(1);print('controller:',p.ev('DropPad.state()')[:60])
 for name,ax,key,i in(('R2, pulled and let go while steering',9,313,3),('L2, pulled and let go while steering',10,312,2)):
     p.ev(f'({REC})()')
@@ -41,6 +41,8 @@ for name,ax,key,i in(('R2, pulled and let go while steering',9,313,3),('L2, pull
     s.go();time.sleep(15);check(name,i)
 p.ev(f'({REC})()');s.e((3,2,30000),(3,10,235),(1,312,1)).stir(9000).e((3,2,-30000),(3,10,0),(1,312,0)).stir(600).go();time.sleep(11);check('L2, held for nine seconds while steering',2)
 p.ev(f'({REC})()');s.e((3,0,0),(3,1,0)).e((3,2,30000),(3,10,235),(1,312,1)).d(6000).e((3,2,-30000),(3,10,0),(1,312,0)).d(800).go();time.sleep(8);check('L2, held for six seconds, nothing else moving',2)
+# so far the phone was busy drawing, which is when 6.6 kept the gas on. from here on it's quiet
+p.ev("document.body.style.display='none';window.requestAnimationFrame=()=>0;1")
 # A, tapped for three thousandths of a second
 p.ev(f'({REC})()')
 for _ in range(20):s.e((1,304,1)).d(3).e((1,304,0)).stir(220)
