@@ -68,8 +68,8 @@ with sync_playwright() as p:
         # 5.9: a chain between two posts, a lantern on it, and things in your arms. both phones have to agree
         a.evaluate("""(()=>{const D=Wild.dbg,G=D.G,P=G.P,K=D.IDS,x=P.x|0,y=64,z=P.z|0;window.Q=[x,y,z];for(const d of[-3,3])D.setBlock(x+2,y,z+d,K.post);P.bag[0]={id:'chain',n:20};P.sel=0;D.chains.useChain({x:x+2,y,z:z-3,n:[-1,0,0]});D.chains.useChain({x:x+2,y,z:z+3,n:[-1,0,0]});P.bag[0]={id:'lantern',n:3};D.chains.hangLantern(null,{l:G.links[0],t:.5});D.setBlock(x+4,y,z,K.chest);G.L.chests.set(D.idx(x+4,y,z),{s:[{id:'iron',n:9},...Array(11).fill(null)]});P.bag[0]=null;D.carry.lift({x:x+4,y,z,id:K.chest})})()""");i.wait_for_timeout(3000)
         q=i.evaluate("""(()=>{const D=Wild.dbg,G=D.G,p=[...G.peers.values()][0];return[G.links.length,[...G.L.lights.keys()].filter(k=>G.L.b[k]==D.IDS.lanternh).length,p.carry,p.hold]})()""");assert q==[1,1,'chest',''],q
-        a.evaluate("""(()=>{const D=Wild.dbg,G=D.G,[x,y,z]=Q,K=D.IDS;D.setBlock(x+5,y-1,z,K.planks);D.carry.setDown({x:x+5,y:y-1,z,n:[0,1,0],id:K.planks});const m=D.spawn('hare',G.P.x+1,G.P.y,G.P.z);window.M=m})()""");i.wait_for_timeout(2500)
-        q=i.evaluate("""(()=>{const D=Wild.dbg,G=D.G,m=[...G.mobs.values()].find(m=>m.k=='hare'),c=[...G.L.chests].find(([k,c])=>G.L.b[k]==D.IDS.chest&&c.s&&c.s[0]&&c.s[0].id=='iron');if(m)D.carry.scoop(m);return[!!m,c?c[1].s[0].n:0]})()""");assert q==[True,9],q
+        a.evaluate("""(()=>{const D=Wild.dbg,G=D.G,[x,y,z]=Q,K=D.IDS;D.setBlock(x+5,y-1,z,K.planks);D.carry.setDown({x:x+5,y:y-1,z,n:[0,1,0],id:K.planks});G.mobs.clear();const m=D.spawn('hare',G.P.x+1,G.P.y,G.P.z);window.M=m})()""");i.wait_for_timeout(2500)
+        q=i.evaluate("""(id=>{const D=Wild.dbg,G=D.G,m=G.mobs.get(id),c=[...G.L.chests].find(([k,c])=>G.L.b[k]==D.IDS.chest&&c.s&&c.s[0]&&c.s[0].id=='iron');if(m)D.carry.scoop(m);return[!!m,c?c[1].s[0].n:0]})""",a.evaluate('M.id'));assert q==[True,9],q
         i.wait_for_timeout(2500);q=a.evaluate("[M.s,M.by!=null&&M.by!=Wild.dbg.G.me,Math.hypot(M.x-[...Wild.dbg.G.peers.values()][0].x,M.z-[...Wild.dbg.G.peers.values()][0].z)<2]");assert q==['held',True,True],q
         i.evaluate("(()=>{const D=Wild.dbg;D.carry.setDown(null);D.chains.unhang(D.G.links[0])})()");i.wait_for_timeout(2500);q=a.evaluate("[M.by,Wild.dbg.G.links.length]");assert q==[None,0],q
         # 6.0: new houses, and the quiet animals
@@ -129,4 +129,4 @@ with sync_playwright() as p:
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 6.0
+# last tried with 6.0, second go
