@@ -91,6 +91,19 @@ with sync_playwright() as p:
         g.evaluate("HighPass.t.S.opt.gfx=0;HighPass.t.sc.level=1");press(g,g='menu');g.wait_for_timeout(300);g.wait_for_function("HighPass.t.mode=='menu'&&!HighPass.t.job&&HighPass.t.W",timeout=180000);return out
     if iok:step('iphone graphics',lambda:looks(i,'iphone'))
     step('android graphics',lambda:looks(a,'android'))
+    # 6.1: the sound sliders. move one, and the channel behind it has to follow, and nothing else
+    def desk(g,name):
+        g.mouse.click(4,4);press(g,g='set');press(g,g='audset');g.wait_for_timeout(700)
+        r=g.evaluate("""async()=>{const A=HighPass.t.au,W=ms=>new Promise(f=>setTimeout(f,ms)),b=document.querySelector('#pass .vol[data-k=eng]'),n=document.querySelectorAll('#pass .vol').length,u=()=>b.querySelector('u').textContent;if(!A)return[n,'no sound here'];
+          /* listen right before the speaker. the meter runs beside the sound itself, so a slow picture can't make it miss anything */
+          const ac=A.ac,T=ac.currentTime;A.play(false);await ac.audioWorklet.addModule(URL.createObjectURL(new Blob(["registerProcessor('meter',class extends AudioWorkletProcessor{constructor(){super();this.s=0;this.port.onmessage=e=>{if(e.data=='r')this.s=0;else this.port.postMessage(this.s)}}process(I){for(const c of I[0]||[])for(const v of c)this.s=Math.max(this.s,Math.abs(v));return true}})"],{type:'text/javascript'})));const m=new AudioWorkletNode(ac,'meter');A.mas.connect(m);m.connect(ac.destination);
+          const hear=async k=>{await W(1800);m.port.postMessage('r');A.taste(k,'pip');await W(1300);return new Promise(r=>{m.port.onmessage=e=>r(+e.data.toFixed(4));m.port.postMessage('g')})};
+          const full=await hear('eng');b.click();const w=u(),off=await hear('eng'),other=await hear('crash');b.click();const back=await hear('eng');A.play(true);return[n,w,u(),{full,off,other,back},Math.round(b.querySelector('i').getBoundingClientRect().width)>120,ac.state,+(ac.currentTime-T).toFixed(1)]}""")
+        g.screenshot(path=name+'-sound.png');press(g,g='aback');press(g,g='menu');g.wait_for_timeout(400);assert r[0]==13 and r[1]=='Off' and r[2]=='100%' and r[4],r
+        s=r[3];assert s['full']>.05 and s['off']<.001 and s['other']>.05 and s['back']>.05,r
+        return r
+    if iok:step('iphone sound sliders',lambda:desk(i,'iphone'))
+    step('android sound sliders',lambda:desk(a,'android'))
     if iok:
         if step('android hosts, iphone joins',lambda:race(a,i,'real boards')):
             def go():
@@ -132,4 +145,4 @@ with sync_playwright() as p:
     if down==1:bad=was;print('NOTE one free board is not answering today. the game asks all three, so it still works')
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
 sys.exit(1 if bad or err else 0)  # or GitHub shows a green tick whatever happened
-# last tried with 6.0, third go
+# last tried with 6.1, third go
