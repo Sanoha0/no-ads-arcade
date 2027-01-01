@@ -2,7 +2,7 @@ name: iPhone 3D
 on: {push: {paths: ['.github/workflows/iphone3d.yml']}, workflow_dispatch: {}}
 jobs:
   look:
-    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-14], which: [new, old]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-15], which: [new, old]}}
     runs-on: ${{matrix.os}}
     steps:
       - uses: actions/checkout@v4
@@ -19,5 +19,5 @@ jobs:
           D=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
           xcrun simctl install $D out/sim/Payload/DropBlast.app; xcrun simctl launch $D com.dropblast.app; F=$(xcrun simctl get_app_container $D com.dropblast.app data)/Documents/probe.txt
           for i in $(seq 90); do sleep 6; echo "MEM $((i*6)) $(ps axo pid,rss,comm | grep -E 'WebKit.(WebContent|GPU)' | awk '{printf "%s:%s:%dMB ", $1, $3 ~ /GPU/ ? "gpu" : "page", $2/1024}') $(grep -oE '"runs.*' "$F" 2>/dev/null)"; grep -q '"done":1\|stopped' "$F" 2>/dev/null && break; done; sleep 8; cat "$F"; echo
-          echo "CRASHES"; ls -t ~/Library/Logs/DiagnosticReports | head; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*WebKit* 2>/dev/null | head -3); do echo "== $f"; head -c 3000 "$f"; echo; done
+          echo "CRASHES"; ls -t ~/Library/Logs/DiagnosticReports | head; for f in $(ls -t ~/Library/Logs/DiagnosticReports/SimMetalHost* 2>/dev/null | head -3); do echo "== $f"; head -c 9000 "$f"; echo; done
           xcrun simctl spawn $D log show --last 12m --style compact --predicate 'process == "DropBlast" OR process CONTAINS "WebKit"' 2>/dev/null | grep -iE "terminat|crash|unresponsive|jetsam|exceeded|memory limit|GPU process" | cut -c1-260 | tail -40

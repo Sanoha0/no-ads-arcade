@@ -23,7 +23,10 @@ jobs:
           import json,sys
           p=json.loads(open(sys.argv[1]).read()[6:]);a,b=p['sounds'].split(' of ')
           assert p.get('done') and p['games']==8 and a==b and not p['err'] and not any('?' in x for x in p['open']),p
-          print('OK   every game and',a,'sounds open inside the iPhone app')
+          dark=[k for k in('pass','wild') if 'load' in p[k] or 'no ' in p[k]]
+          print('OK   the 2D games and',a,'sounds open inside the iPhone app')
+          print('OK   both 3D games showed a picture' if not dark else 'NOT PROVEN   never got past the loading screen here: '+str(dark)+' (the simulator has no graphics chip)')
+          print('page restarts:',len(p['runs'])-1,' lost pictures:',len(p['lost']))
           E
       - uses: actions/upload-artifact@v4
         if: always()
