@@ -1,0 +1,23 @@
+name: iPhone 3D
+on: {push: {paths: ['.github/workflows/iphone3d.yml']}, workflow_dispatch: {}}
+jobs:
+  look:
+    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-14], which: [new, old]}}
+    runs-on: ${{matrix.os}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Build
+        run: |
+          set -e
+          [ ${{matrix.which}} = new ] || { rm -rf js css fonts sounds index.html; git checkout origin/main -- js css fonts sounds index.html iphone; }
+          A=out/sim/Payload/DropBlast.app; mkdir -p $A
+          xcrun --sdk iphonesimulator clang -target $(uname -m)-apple-ios15.0-simulator -DPROBE -Os -fobjc-arc -framework UIKit -framework WebKit -framework Foundation iphone/main.m -o $A/DropBlast
+          sed "s/@CODE@/${{github.run_number}}/;s/@NAME@/$(cat iphone/VERSION)/" iphone/Info.plist > $A/Info.plist; cp iphone/icons/*.png $A/; mkdir $A/www; cp -r index.html js css fonts sounds $A/www/; cp tests/probe.js $A/; printf 'APPL????' > $A/PkgInfo; codesign -f -s - $A
+      - name: Run
+        run: |
+          D=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
+          xcrun simctl install $D out/sim/Payload/DropBlast.app; xcrun simctl launch $D com.dropblast.app; F=$(xcrun simctl get_app_container $D com.dropblast.app data)/Documents/probe.txt
+          for i in $(seq 90); do sleep 6; echo "MEM $((i*6)) $(ps axo pid,rss,comm | grep -E 'WebKit.(WebContent|GPU)' | awk '{printf "%s:%s:%dMB ", $1, $3 ~ /GPU/ ? "gpu" : "page", $2/1024}') $(grep -oE '"runs.*' "$F" 2>/dev/null)"; grep -q '"done":1\|stopped' "$F" 2>/dev/null && break; done; sleep 8; cat "$F"; echo
+          echo "CRASHES"; ls -t ~/Library/Logs/DiagnosticReports | head; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*WebKit* 2>/dev/null | head -3); do echo "== $f"; head -c 3000 "$f"; echo; done
+          xcrun simctl spawn $D log show --last 12m --style compact --predicate 'process == "DropBlast" OR process CONTAINS "WebKit"' 2>/dev/null | grep -iE "terminat|crash|unresponsive|jetsam|exceeded|memory limit|GPU process" | cut -c1-260 | tail -40
