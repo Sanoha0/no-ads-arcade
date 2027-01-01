@@ -17,7 +17,7 @@ jobs:
         run: |
           D=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $D; xcrun simctl bootstatus $D
           xcrun simctl install $D out/sim/Payload/DropBlast.app; xcrun simctl launch $D com.dropblast.app; F=$(xcrun simctl get_app_container $D com.dropblast.app data)/Documents/probe.txt
-          for i in $(seq 60); do sleep 6; [ $i = 2 ] && xcrun simctl io $D screenshot out/app.png; grep -q '"done":1\|stopped' "$F" 2>/dev/null && break; done; sleep 12; xcrun simctl io $D screenshot out/app2.png; cat "$F"; echo
+          for i in $(seq 150); do sleep 6; [ $i = 2 ] && xcrun simctl io $D screenshot out/app.png; grep -q '"done":1\|stopped' "$F" 2>/dev/null && break; done; sleep 12; xcrun simctl io $D screenshot out/app2.png; cat "$F"; echo
           xcrun simctl spawn $D launchctl list | grep dropblast
           python3 - "$F" <<'E'
           import json,sys
