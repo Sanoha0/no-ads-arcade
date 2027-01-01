@@ -69,7 +69,7 @@ if p.ev('DropPad.state()'):
     def ev_(q,e):q.stdin.write(json.dumps({"id":1,"command":"inject","events":e})+'\n');q.stdin.flush()
     try:
         st=lambda:p.ev('DropPad.state()').split('|')[2].split(',')
-        ev_(q,[1,315,1,0,0,0]);time.sleep(.6);one=st()[9];q2=plug();time.sleep(3)
+        q2=plug();time.sleep(4);ev_(q,[1,315,1,0,0,0]);time.sleep(.6);one=st()[9]
         for i in range(6):ev_(q2,[3,0,300*(1 if i%2 else -1),0,0,0]);time.sleep(.15)
         two=st()[9];ev_(q,[1,315,0,0,0,0]);time.sleep(.6);three=st()[9];good=float(one)==1 and float(two)==1 and float(three)==0;print('OK  ' if good else 'FAIL','two controllers, one held down'.ljust(58),one,two,three,flush=True);good or bad.append('two controllers')
         q2.kill()
