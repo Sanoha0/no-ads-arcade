@@ -72,7 +72,10 @@ with sync_playwright() as p:
         q=i.evaluate("""(()=>{const D=Wild.dbg,G=D.G,m=[...G.mobs.values()].find(m=>m.k=='hare'),c=[...G.L.chests].find(([k,c])=>G.L.b[k]==D.IDS.chest&&c.s&&c.s[0]&&c.s[0].id=='iron');if(m)D.carry.scoop(m);return[!!m,c?c[1].s[0].n:0]})()""");assert q==[True,9],q
         i.wait_for_timeout(2500);q=a.evaluate("[M.s,M.by!=null&&M.by!=Wild.dbg.G.me,Math.hypot(M.x-[...Wild.dbg.G.peers.values()][0].x,M.z-[...Wild.dbg.G.peers.values()][0].z)<2]");assert q==['held',True,True],q
         i.evaluate("(()=>{const D=Wild.dbg;D.carry.setDown(null);D.chains.unhang(D.G.links[0])})()");i.wait_for_timeout(2500);q=a.evaluate("[M.by,Wild.dbg.G.links.length]");assert q==[None,0],q
-        return f'joined in {w:.1f}s, link {x[1]}, sees {r}, host at {x[0]}. chains, a lantern, a chest and a hare carried: both agree'
+        # 6.0: new houses, and the quiet animals
+        a.evaluate("""(()=>{const D=Wild.dbg,[x,y,z]=Q,K=D.IDS;let i=0;for(const k of['tilee','slaten','bridgerope','doorcot','shuts','gate','fishtrap'])D.setBlock(x-4,y,z+i++,K[k]);D.G.mobs.clear();window.DK=D.spawn('duck',D.G.P.x+3,D.G.P.y+2,D.G.P.z,{s:'swim'});D.spawn('fox',D.G.P.x+4,D.G.P.y,D.G.P.z)})()""");i.wait_for_timeout(2500)
+        q=i.evaluate("""(c=>{const D=Wild.dbg,[x,y,z]=c;const b=[];for(let i=0;i<7;i++)b.push(Object.keys(D.IDS).find(k=>D.IDS[k]==D.G.L.get(x-4,y,z+i)));return[b.join(),[...D.G.mobs.values()].map(m=>m.k).sort().join()]})""",a.evaluate("Q"));assert q[0]=='tilee,slaten,bridgerope,doorcot,shuts,gate,fishtrap' and 'duck' in q[1] and 'fox' in q[1],q
+        return f'joined in {w:.1f}s, link {x[1]}, sees {r}, host at {x[0]}. chains, a lantern, a chest and a hare carried, new houses and animals: both agree'
     step('one island, two phones',island)
     for g in(a,i):g.evaluate("App.home()")
     i.evaluate("App.home()");step('android high pass',lambda:ready(a));iok=step('iphone high pass',lambda:ready(i))
@@ -126,4 +129,4 @@ with sync_playwright() as p:
             h=new(ch,'Pixel 7','h',[u]);j=new(ch,'Pixel 7','j',[u]);j.evaluate("window.RTCPeerConnection=undefined");ready(h);ready(j);r=race(h,j,u.split('/')[2]);h.context.close();j.context.close();return r
         step('board '+u.split('/')[2],one)
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
-# last tried with 5.9
+# last tried with 6.0
