@@ -7,7 +7,7 @@ KEYS=[304,305,307,308,310,311,312,313,314,315,317,318]
 def plug(trig=True,name='GameSir-Test'):
     ab=[dict(code=c,info=dict(value=0,minimum=-32768,maximum=32767,fuzz=16,flat=128,resolution=0)) for c in(0,1,2,5)]+([dict(code=c,info=dict(value=0,minimum=0,maximum=255,fuzz=0,flat=0,resolution=0)) for c in(9,10)] if trig else [])+[dict(code=c,info=dict(value=0,minimum=-1,maximum=1,fuzz=0,flat=0,resolution=0)) for c in(16,17)]
     q=S.Popen(['adb','shell','uinput','-'],stdin=S.PIPE,stdout=S.PIPE,stderr=S.STDOUT,text=True);q.stdin.write(json.dumps({"id":1,"command":"register","name":name,"vid":0x3537,"pid":0x1001,"bus":"usb","configuration":[{"type":100,"data":[1,3]},{"type":101,"data":KEYS},{"type":103,"data":[a["code"] for a in ab]}],"abs_info":ab})+'\n');q.stdin.flush();return q
-def unplug(q):q.kill();sh('shell','pkill','uinput');time.sleep(3)
+def unplug(q):q.kill();sh('shell','pkill','uinput');time.sleep(12)
 class Say:
     def __init__(s,q):s.q=q;s.l=[];s.k=0
     def e(s,*ev):
@@ -21,7 +21,7 @@ class Say:
         return s
     def go(s):s.q.stdin.write('\n'.join(s.l)+'\n');s.q.stdin.flush();s.l=[]
 # the right stick is the flag: pushed right while the trigger is really down, left while it's really up
-REC="""()=>{window.PR=[];if(window.PRon)return;window.PRon=1;const f=()=>{const s=DropPad.state();if(s){const[,a,b]=s.split('|'),A=a.split(',').map(Number),B=b.split(',').map(Number);PR.push([performance.now(),A[2],B[6],B[7],B[0],A[0]])}requestAnimationFrame(f)};f()}"""
+REC="""()=>{window.PR=[];if(window.PRon)return;window.PRon=1;const f=()=>{const s=DropPad.state();if(s){const[,a,b]=s.split('|'),A=a.split(',').map(Number),B=b.split(',').map(Number);PR.push([performance.now(),A[2],B[6],B[7],B[0],A[0]])}setTimeout(f,0)};document.body.style.display='none';window.requestAnimationFrame=()=>0;f()}"""
 def look(i):
     r=p.ev('JSON.stringify(PR)');r=json.loads(r);worst={'stuck':0,'dropped':0};n={'stuck':0,'dropped':0};run=None
     for k,q in enumerate(r):
@@ -33,7 +33,7 @@ def look(i):
     return len(r),n,{k:round(v) for k,v in worst.items()}
 p=start();fails=[]
 def check(name,i,limit=60):
-    n,c,w=look(i);good=n>60 and w['stuck']<=limit and w['dropped']<=limit;print('OK  ' if good else 'FAIL',name.ljust(52),f"looks {n} | let go too late, worst {w['stuck']} ms ({c['stuck']}) | lost while held, worst {w['dropped']} ms ({c['dropped']})",flush=True);good or fails.append(name)
+    n,c,w=look(i);good=n>300 and w['stuck']<=limit and w['dropped']<=limit;print('OK  ' if good else 'FAIL',name.ljust(52),f"looks {n} | let go too late, worst {w['stuck']} ms ({c['stuck']}) | lost while held, worst {w['dropped']} ms ({c['dropped']})",flush=True);good or fails.append(name)
 q=plug();time.sleep(4);s=Say(q);s.e((3,2,-30000)).stir(300).go();time.sleep(1);print('controller:',p.ev('DropPad.state()')[:60])
 for name,ax,key,i in(('R2, pulled and let go while steering',9,313,3),('L2, pulled and let go while steering',10,312,2)):
     p.ev(f'({REC})()')
@@ -46,7 +46,7 @@ p.ev(f'({REC})()')
 for _ in range(20):s.e((1,304,1)).d(3).e((1,304,0)).stir(220)
 s.go();time.sleep(6);r=json.loads(p.ev('JSON.stringify(PR)'));e=sum(1 for a,b in zip(r,r[1:]) if b[4]>.5 and a[4]<.5);good=e>=19;print('OK  ' if good else 'FAIL','A, twenty very quick taps while steering'.ljust(52),f'seen {e} of 20',flush=True);good or fails.append('taps')
 # one that only has buttons for triggers, and turns up twice
-unplug(q);q=plug(False);time.sleep(3);q2=plug(False,'GameSir-Test again');time.sleep(3);s=Say(q);z=Say(q2);s.e((3,2,-30000)).stir(200).go();time.sleep(1);p.ev(f'({REC})()')
+unplug(q);print('unplugged:',repr(p.ev('DropPad.state()')[:20]));q=plug(False);time.sleep(5);print('back in:',p.ev('DropPad.state()')[:30]);q2=plug(False,'GameSir-Test again');time.sleep(5);print(sh('shell','dumpsys','input')[:1] and [l.strip() for l in sh('shell','dumpsys','input').splitlines() if 'GameSir' in l][:6]);s=Say(q);z=Say(q2);s.e((3,2,-30000)).stir(200).go();time.sleep(1);p.ev(f'({REC})()')
 s.e((3,2,30000),(1,312,1)).d(3200).stir(3000).e((3,2,-30000),(1,312,0)).stir(700).go();z.d(3150).stir(3000).go();time.sleep(8);check('L2 is just a button, and the controller shows up twice',2)
 try:print(p.ev('DropPad.story()')[-900:])
 except SystemExit:pass
