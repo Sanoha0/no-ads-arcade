@@ -91,6 +91,14 @@ with sync_playwright() as p:
         g.evaluate("HighPass.t.S.opt.gfx=0;HighPass.t.sc.level=1");press(g,g='menu');g.wait_for_timeout(300);g.wait_for_function("HighPass.t.mode=='menu'&&!HighPass.t.job&&HighPass.t.W",timeout=180000);return out
     if iok:step('iphone graphics',lambda:looks(i,'iphone'))
     step('android graphics',lambda:looks(a,'android'))
+    # 6.1: the sound sliders. move one, and the channel behind it has to follow, and nothing else
+    def desk(g,name):
+        g.mouse.click(4,4);press(g,g='set');press(g,g='audset');g.wait_for_timeout(700);r=g.evaluate("""async()=>{const A=HighPass.t.au,b=document.querySelector('#pass .vol[data-k=eng]'),n=document.querySelectorAll('#pass .vol').length,G=()=>A?[+A.ch.eng.gain.value.toFixed(3),+A.ch.tire.gain.value.toFixed(3)]:null,a=G();b.click();await new Promise(f=>setTimeout(f,900));const c=G(),w=b.querySelector('u').textContent;b.click();await new Promise(f=>setTimeout(f,900));const i=b.querySelector('i').getBoundingClientRect();return[n,a,c,w,G(),b.querySelector('u').textContent,Math.round(i.width)>120]}""");g.screenshot(path=name+'-sound.png');press(g,g='aback');press(g,g='menu');g.wait_for_timeout(400)
+        assert r[0]==13 and r[3]=='Off' and r[5]=='100%' and r[6],r
+        if r[1]:assert r[2][0]<.05 and r[2][1]>.95 and r[4][0]>.9,r
+        return r
+    if iok:step('iphone sound sliders',lambda:desk(i,'iphone'))
+    step('android sound sliders',lambda:desk(a,'android'))
     if iok:
         if step('android hosts, iphone joins',lambda:race(a,i,'real boards')):
             def go():
@@ -132,4 +140,4 @@ with sync_playwright() as p:
     if down==1:bad=was;print('NOTE one free board is not answering today. the game asks all three, so it still works')
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
 sys.exit(1 if bad or err else 0)  # or GitHub shows a green tick whatever happened
-# last tried with 6.0, third go
+# last tried with 6.1
