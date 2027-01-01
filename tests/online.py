@@ -76,9 +76,9 @@ with sync_playwright() as p:
         a.evaluate("""(()=>{const D=Wild.dbg,[x,y,z]=Q,K=D.IDS;let i=0;for(const k of['tilee','slaten','bridgerope','doorcot','shuts','gate','fishtrap'])D.setBlock(x-4,y,z+i++,K[k]);D.G.mobs.clear();window.DK=D.spawn('duck',D.G.P.x+3,D.G.P.y+2,D.G.P.z,{s:'swim'});D.spawn('fox',D.G.P.x+4,D.G.P.y,D.G.P.z)})()""");i.wait_for_timeout(2500)
         q=i.evaluate("""(c=>{const D=Wild.dbg,[x,y,z]=c;const b=[];for(let i=0;i<7;i++)b.push(Object.keys(D.IDS).find(k=>D.IDS[k]==D.G.L.get(x-4,y,z+i)));return[b.join(),[...D.G.mobs.values()].map(m=>m.k).sort().join()]})""",a.evaluate("Q"));assert q[0]=='tilee,slaten,bridgerope,doorcot,shuts,gate,fishtrap' and 'duck' in q[1] and 'fox' in q[1],q
         # 6.2: a bed is two blocks. one phone puts it down, the other breaks one end, and both ends are gone for both. and a visitor can't use the cheats
-        a.evaluate("(()=>{const D=Wild.dbg,[x,y,z]=Q,K=D.IDS;D.setBlock(x-5,y,z+1,K.strawh2);D.setBlock(x-5,y,z,K.bedfoot)})()");i.wait_for_timeout(2500)
+        a.evaluate("(()=>{const D=Wild.dbg,[x,y,z]=Q,K=D.IDS;D.setBlock(x-5,y,z+1,K.bedh2);D.setBlock(x-5,y,z,K.stonebed)})()");i.wait_for_timeout(2500)
         q=i.evaluate("""(c=>{const D=Wild.dbg,[x,y,z]=c,g=(a,b,d)=>D.G.L.get(a,b,d),b=D.beds.bedAt(g,x-5,y,z),r=[b&&b.k,b&&b.d,b&&b.part];D.beds.dig(x-5,y,z);D.G.opt.ch={food:1,free:1};return[...r,D.G.ch('food'),D.G.ch('free')]})""",a.evaluate("Q"));a.wait_for_timeout(2500)
-        s=a.evaluate("(()=>{const D=Wild.dbg,[x,y,z]=Q;return[D.G.L.get(x-5,y,z),D.G.L.get(x-5,y,z+1)]})()");assert q==['strawbed',2,0,False,False] and s==[0,0],(q,s)
+        s=a.evaluate("(()=>{const D=Wild.dbg,[x,y,z]=Q;return[D.G.L.get(x-5,y,z),D.G.L.get(x-5,y,z+1)]})()");assert q==['stonebed',2,0,False,False] and s==[0,0],(q,s)
         return f'joined in {w:.1f}s, link {x[1]}, sees {r}, host at {x[0]}. chains, a lantern, a chest and a hare carried, new houses, animals and a two block bed: both agree'
     step('one island, two phones',island)
     for g in(a,i):g.evaluate("App.home()")
@@ -149,4 +149,4 @@ with sync_playwright() as p:
     if down==1:bad=was;print('NOTE one free board is not answering today. the game asks all three, so it still works')
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
 sys.exit(1 if bad or err else 0)  # or GitHub shows a green tick whatever happened
-# last tried with 6.2
+# last tried with 6.3
