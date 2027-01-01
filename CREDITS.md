@@ -6,6 +6,8 @@
 
 **Recordings, public domain.** From freesound.org by adneonlux, AlaskaRobotics, BitsyMcNics, felix.blume, FreethinkerAnon, genel, guitarguy1985, ideiasemvideo, JarredGibb, kd_jack, krissyeliot, LittleBigSounds, lolamadeus, lovretta, MentalSanityOff, morosopher, Mydo1, nigelcoop, Pingel, raoul_slayer, RutgerMuller, soundmary, stijnjobse, urupin, Zabuhailo. Also Kenney, Landeplage, rubberduck, Ben Burnes, Sheyvan, lolamadeus, worthahep88, Yuval, and the instruments of the Versilian Community Sample Library.
 
+**Footsteps and water.** Essentials Series (Footsteps and Nature) by Nox Sound, https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound, CC0 1.0 by the maker's own page. Every step, splash, river and shore in Emberwood is cut from it. Bubbles by rubberduck, CC0.
+
 **Key switches.** tplai/kbsim by Thomas Lai, MIT License.
 
 **Letters.** Fonts under the SIL Open Font License 1.1 and Apache License 2.0.
