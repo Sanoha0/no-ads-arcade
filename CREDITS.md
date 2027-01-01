@@ -8,6 +8,8 @@
 
 **Footsteps and water.** Essentials Series (Footsteps and Nature) by Nox Sound, https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound, CC0 1.0 by the maker's own page. Every step, splash, river and shore in Emberwood is cut from it. Bubbles by rubberduck, CC0.
 
+**Ducks, owls, frogs and small birds.** From the sounds mod for Luanti put together by AntumMT (github.com/AntumMT/mod-sounds). CC0: duck by DrMaysta (freesound.org/s/418509), frog by kayceemixer (251495), owl by Anthousai (398734), bird song by Jc Guan (soundbible.com/340), canary from MediaCollege.com. CC BY 3.0: squirrels by bmccoy2 (freesound.org/s/342105), duck by dobroide and qubodup (442820). Cleaned up and evened out.
+
 **Key switches.** tplai/kbsim by Thomas Lai, MIT License.
 
 **Letters.** Fonts under the SIL Open Font License 1.1 and Apache License 2.0.
