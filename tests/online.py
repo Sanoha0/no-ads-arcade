@@ -93,9 +93,14 @@ with sync_playwright() as p:
     step('android graphics',lambda:looks(a,'android'))
     # 6.1: the sound sliders. move one, and the channel behind it has to follow, and nothing else
     def desk(g,name):
-        g.mouse.click(4,4);press(g,g='set');press(g,g='audset');g.wait_for_timeout(700);r=g.evaluate("""async()=>{const A=HighPass.t.au,b=document.querySelector('#pass .vol[data-k=eng]'),n=document.querySelectorAll('#pass .vol').length,G=()=>A?[+A.ch.eng.gain.value.toFixed(3),+A.ch.tire.gain.value.toFixed(3)]:null,a=G();b.click();await new Promise(f=>setTimeout(f,900));const c=G(),w=b.querySelector('u').textContent;b.click();await new Promise(f=>setTimeout(f,900));const i=b.querySelector('i').getBoundingClientRect();return[n,a,c,w,G(),b.querySelector('u').textContent,Math.round(i.width)>120]}""");g.screenshot(path=name+'-sound.png');press(g,g='aback');press(g,g='menu');g.wait_for_timeout(400)
-        assert r[0]==13 and r[3]=='Off' and r[5]=='100%' and r[6],r
-        if r[1]:assert r[2][0]<.05 and r[2][1]>.95 and r[4][0]>.9,r
+        g.mouse.click(4,4);press(g,g='set');press(g,g='audset');g.wait_for_timeout(700)
+        r=g.evaluate("""async()=>{const A=HighPass.t.au,W=ms=>new Promise(f=>setTimeout(f,ms)),b=document.querySelector('#pass .vol[data-k=eng]'),n=document.querySelectorAll('#pass .vol').length,u=()=>b.querySelector('u').textContent;if(!A)return[n,'no sound here'];
+          /* what each channel was told, and, if this machine's sound clock runs at all, what it really became */
+          const L={},o=A.to;A.to=(p,v,k)=>{for(const c in A.ch)if(A.ch[c].gain===p)L[c]=v;o.call(A,p,v,k)};const T=A.ac.currentTime,G=()=>[+A.ch.eng.gain.value.toFixed(2),+A.ch.tire.gain.value.toFixed(2)];
+          b.click();await W(900);const off=[u(),L.eng,L.tire,...G()];b.click();await W(900);const on=[u(),L.eng,L.tire,...G()];A.to=o;return[n,off,on,Math.round(b.querySelector('i').getBoundingClientRect().width)>120,A.ac.state,A.ac.currentTime-T>.5]}""")
+        g.screenshot(path=name+'-sound.png');press(g,g='aback');press(g,g='menu');g.wait_for_timeout(400)
+        assert r[0]==13 and r[1]!='no sound here' and r[1][:3]==['Off',0,1] and r[2][:3]==['100%',1,1] and r[3],r
+        if r[5]:assert r[1][3]<.05 and r[1][4]>.95 and r[2][3]>.9,r
         return r
     if iok:step('iphone sound sliders',lambda:desk(i,'iphone'))
     step('android sound sliders',lambda:desk(a,'android'))
@@ -140,4 +145,4 @@ with sync_playwright() as p:
     if down==1:bad=was;print('NOTE one free board is not answering today. the game asks all three, so it still works')
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
 sys.exit(1 if bad or err else 0)  # or GitHub shows a green tick whatever happened
-# last tried with 6.1
+# last tried with 6.1, second go
