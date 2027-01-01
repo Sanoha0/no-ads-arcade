@@ -150,3 +150,4 @@ with sync_playwright() as p:
     print('page errors',err[:6]);print('FAILED' if bad or err else 'ALL GOOD',bad)
 sys.exit(1 if bad or err else 0)  # or GitHub shows a green tick whatever happened
 # last tried with 6.3, second go
+# rerun for Emberwood 6.4 preview build 55
