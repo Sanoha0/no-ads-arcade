@@ -50,6 +50,17 @@ s.go();time.sleep(6);r=json.loads(p.ev('JSON.stringify(PR)'));e=sum(1 for a,b in
 # one that only has buttons for triggers, and turns up twice
 unplug(q);print('unplugged:',repr(p.ev('DropPad.state()')[:20]));q=plug(False);time.sleep(5);print('back in:',p.ev('DropPad.state()')[:30]);q2=plug(False,'GameSir-Test again');time.sleep(5);print(sh('shell','dumpsys','input')[:1] and [l.strip() for l in sh('shell','dumpsys','input').splitlines() if 'GameSir' in l][:6]);s=Say(q);z=Say(q2);s.e((3,2,-30000)).stir(200).go();time.sleep(1);p.ev(f'({REC})()')
 s.e((3,2,30000),(1,312,1)).d(3200).stir(3000).e((3,2,-30000),(1,312,0)).stir(700).go();z.d(3150).stir(3000).go();time.sleep(8);check('L2 is just a button, and the controller shows up twice',2)
-try:print(p.ev('DropPad.story()')[-900:])
+# the plug drops and comes back every two seconds, like his does, with L2 held and the wheel turned. then once more, and this time the thumb lets go while it's away
+def ready():return S.Popen(['adb','shell','uinput','-'],stdin=S.PIPE,stdout=S.DEVNULL,stderr=S.STDOUT,text=True)
+AB=[dict(code=c,info=dict(value=0,minimum=-32768,maximum=32767,fuzz=16,flat=128,resolution=0)) for c in(0,1,2,5)]+[dict(code=c,info=dict(value=0,minimum=0,maximum=255,fuzz=0,flat=0,resolution=0)) for c in(9,10)]+[dict(code=c,info=dict(value=0,minimum=-1,maximum=1,fuzz=0,flat=0,resolution=0)) for c in(16,17)]
+def reg(q):q.stdin.write(json.dumps({"id":1,"command":"register","name":"GameSir-Test","vid":0x3537,"pid":0x1001,"bus":"usb","configuration":[{"type":100,"data":[1,3]},{"type":101,"data":KEYS},{"type":103,"data":[a["code"] for a in AB]}],"abs_info":AB})+'\n');q.stdin.flush()
+def drop(q):q.stdin.close()
+unplug(q);z.q.kill();qs=[ready() for _ in range(7)];time.sleep(4);reg(qs[0]);time.sleep(4);Say(qs[0]).e((3,10,240),(1,312,1),(3,0,20000)).go();time.sleep(1);print('before:',p.ev('DropPad.state()')[:90])
+p.ev(f'({REC})()')
+for i in range(5):drop(qs[i]);time.sleep(.35);reg(qs[i+1]);Say(qs[i+1]).d(150).e((3,10,240),(1,312,1),(3,0,20000)).go();time.sleep(1.6)
+r=json.loads(p.ev('JSON.stringify(PR)'));lost=sum(1 for q_ in r if q_[2]<.4);wheel=sum(1 for q_ in r if q_[5]<.4);good=len(r)>60 and lost==0 and wheel==0;print('OK  ' if good else 'FAIL','the plug drops five times, L2 and the wheel held'.ljust(52),f'looks {len(r)} | L2 let go in {lost} of them, the wheel in {wheel}',flush=True);good or fails.append('drops')
+p.ev(f'({REC})()');drop(qs[5]);time.sleep(.35);t0=time.time();reg(qs[6]);time.sleep(2.2);r=json.loads(p.ev('JSON.stringify(PR)'));on=[q_[0] for q_ in r if q_[2]>.4];hold=(on[-1]-r[0][0]) if on else 0;good=r[-1][2]<.1 and hold<1400;print('OK  ' if good else 'FAIL','let go while it was away'.ljust(52),f'L2 was off {hold:.0f} ms after the plug dropped',flush=True);good or fails.append('let go while away')
+Say(qs[6]).e((3,10,240),(1,312,1)).go();time.sleep(.6);a=p.ev('DropPad.state()')[:70];drop(qs[6]);time.sleep(1.9);b=p.ev('DropPad.state()');good='GameSir' in a and b=='';print('OK  ' if good else 'FAIL','really pulled out'.ljust(52),repr(a[-30:]),'then',repr(b),flush=True);good or fails.append('pulled out')
+try:print(p.ev('DropPad.story()')[-1500:])
 except SystemExit:pass
 print('not right:',fails);sys.exit(1 if fails else 0)
